@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BoothIQ">
+<meta name="theme-color" content="#0b111a">
+<meta name="format-detection" content="telephone=no">
+<title>BoothIQ</title>
+<style id="pageStyle"></style>
+<style>
+:root{--bg:#0b111a;--panel:#131c29;--panel2:#1b2637;--line:#28364b;--ink:#f4f7fb;--mute:#93a4ba;--acc:#65dfc4;--accInk:#062019;--danger:#ff6b6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none}
+body{position:fixed;inset:0}
+input,select,textarea{-webkit-user-select:text;user-select:text}
+em{color:var(--acc);font-style:normal}
+button{font:inherit;color:inherit;border:0;background:var(--panel2);border-radius:16px;padding:12px 20px;min-height:50px;cursor:pointer;font-weight:600;transition:transform .12s,background .2s,opacity .2s}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.35;pointer-events:none}
+.btn-acc{background:var(--acc);color:var(--accInk)}
+.ghost{background:transparent;border:1px solid var(--line)}
+.danger{background:rgba(255,107,107,.14);color:var(--danger)}
+.sm{min-height:42px;padding:8px 14px;font-size:15px;border-radius:12px}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.screen.on{display:flex;animation:fade .35s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;gap:12px;min-height:78px}
+.bar h2{margin:0;font-size:24px;text-align:center;flex:1}
+.bar>:first-child,.bar>:last-child{min-width:130px}
+.bar>:last-child{text-align:right}
+.pill{display:inline-block;padding:8px 16px;border-radius:999px;background:var(--panel2);color:var(--mute);font-weight:700;font-size:15px}
+
+/* ATTRACT */
+#attract{align-items:center;justify-content:center;text-align:center;overflow:hidden}
+#bgVideo{position:absolute;left:-40px;top:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(20px) brightness(.5) saturate(1.2)}
+.att-shade{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(11,17,26,.15),rgba(11,17,26,.92))}
+.att-content{position:relative;z-index:1;padding:20px;max-width:92vw;display:flex;flex-direction:column;align-items:center}
+#attLogo{max-height:17vh;max-width:50vw;margin-bottom:2.5vh;filter:drop-shadow(0 6px 20px rgba(0,0,0,.4))}
+#attTitle{font-size:clamp(44px,7.5vw,108px);margin:0;line-height:1.05;letter-spacing:-.01em;text-shadow:0 4px 30px rgba(0,0,0,.5);word-break:break-word}
+#attSub{color:#d6e1ee;font-size:clamp(18px,2.3vw,28px);margin:1.4vh 0 0}
+.tap{margin-top:6vh;display:inline-flex;align-items:center;gap:16px;padding:22px 42px;border-radius:999px;background:var(--acc);color:var(--accInk);font-size:clamp(20px,2.6vw,30px);font-weight:800;box-shadow:0 10px 40px rgba(101,223,196,.35);animation:breathe 2.4s ease-in-out infinite}
+.tap svg{width:1.3em;height:1.3em}
+@keyframes breathe{50%{transform:scale(1.05);box-shadow:0 10px 70px rgba(101,223,196,.6)}}
+.brand{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:0;right:0;font-size:12px;letter-spacing:.22em;color:rgba(255,255,255,.5);text-transform:uppercase;z-index:1}
+.brand b{color:#fff;letter-spacing:.05em;font-size:14px}
+#adminHot{position:absolute;top:calc(6px + env(safe-area-inset-top));right:calc(6px + env(safe-area-inset-right));width:76px;height:76px;display:grid;place-items:center;font-size:26px;color:rgba(255,255,255,.2);z-index:3;border-radius:50%;transition:background .2s}
+#adminHot.hold{background:rgba(101,223,196,.25);color:var(--acc);transition:background 1.5s}
+#hint{position:absolute;top:calc(28px + env(safe-area-inset-top));right:92px;z-index:3;font-size:14px;color:var(--mute);background:rgba(0,0,0,.4);padding:6px 12px;border-radius:10px}
+#camWarn{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;z-index:3;font-size:14px;color:#ffd38a;background:rgba(0,0,0,.45);padding:8px 12px;border-radius:10px;max-width:50vw;text-align:left}
+#attRecent{position:absolute;bottom:calc(46px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:16px;z-index:1;pointer-events:none}
+#attRecent img{height:96px;background:#fff;padding:5px;border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.5);animation:fade .8s ease both}
+#attRecent img:nth-child(odd){transform:rotate(-4deg)}#attRecent img:nth-child(even){transform:rotate(3deg)}
+@media (max-height:740px){#attRecent{display:none}}
+
+/* CHOOSE */
+#cards{flex:1;display:flex;align-items:center;justify-content:center;gap:2.4vw;padding:2vw;flex-wrap:wrap;align-content:center}
+.card{width:min(250px,42vw);padding:28px 18px;background:var(--panel);border:1px solid var(--line);border-radius:28px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.card:active{border-color:var(--acc);background:var(--panel2)}
+.card h3{margin:0;font-size:24px}.card p{margin:0;color:var(--mute);font-size:15px;font-weight:500}
+.dg{height:160px;display:flex;align-items:center;justify-content:center}
+.dg i{display:block;background:linear-gradient(135deg,#65dfc4,#3a6fd5);border-radius:3px}
+.d-strip{display:flex;gap:8px}.d-strip div{background:#fff;padding:5px 5px 18px;display:flex;flex-direction:column;gap:4px;border-radius:3px}.d-strip i{width:46px;height:31px}
+.d-grid{background:#fff;padding:7px 7px 24px;display:grid;grid-template-columns:1fr 1fr;gap:5px;width:104px;border-radius:3px}.d-grid i{height:58px}
+.d-single{background:#fff;padding:7px 7px 18px;width:160px;border-radius:3px}.d-single i{height:90px}
+.d-boom{font-size:120px;line-height:1;font-weight:300;background:linear-gradient(135deg,#65dfc4,#3a6fd5);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* SHOOT */
+#stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+#frame{position:relative;border-radius:26px;overflow:hidden;background:#1a2535;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#video{width:100%;height:100%;object-fit:cover;display:block}
+#cd{position:absolute;inset:0;display:none;place-items:center;background:rgba(0,0,0,.1)}
+#cd.on{display:grid}
+#cd svg{position:absolute;width:min(46%,300px);aspect-ratio:1;transform:rotate(-90deg);filter:drop-shadow(0 4px 20px rgba(0,0,0,.5))}
+#cd circle{fill:none;stroke-width:6}.trk{stroke:rgba(255,255,255,.25)}
+#cdRing{stroke:var(--acc);stroke-linecap:round;stroke-dasharray:339.29}
+#cdNum{position:relative;font-size:min(20vh,170px);font-weight:800;text-shadow:0 6px 30px rgba(0,0,0,.6)}
+#cdNum.pop{animation:pop 1s ease-out}
+@keyframes pop{0%{transform:scale(1.7);opacity:0}18%{transform:scale(1);opacity:1}85%{opacity:1}100%{opacity:.3;transform:scale(.85)}}
+#msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 36px;border-radius:999px;background:rgba(0,0,0,.6);font-size:34px;font-weight:800;display:none;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#msg.on{display:block;animation:fade .2s}
+#camWarn2{position:absolute;left:12px;top:12px;font-size:13px;color:#ffd38a;background:rgba(0,0,0,.5);padding:6px 10px;border-radius:8px}
+.bottom{height:172px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:6px 16px 14px}
+#tray{display:none;gap:14px}
+#shoot.busy .controls{display:none}#shoot.busy #tray{display:flex}
+.controls{display:flex;flex-direction:column;align-items:center;gap:14px}
+.slot{height:96px;aspect-ratio:var(--ar);border-radius:10px;border:2px dashed rgba(255,255,255,.25);overflow:hidden}
+.slot canvas{width:100%;height:100%;display:block}
+.slot.done{border:2px solid var(--acc);animation:fade .4s}
+.chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.chip{min-height:44px;padding:9px 18px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:16px}
+.chip.on{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+#go{min-width:300px;font-size:28px;font-weight:800;padding:16px 60px;min-height:72px;border-radius:999px;background:var(--acc);color:var(--accInk);box-shadow:0 10px 40px rgba(101,223,196,.3);letter-spacing:.06em}
+
+/* REVIEW */
+.rv{flex:1;display:flex;gap:3vw;align-items:center;justify-content:center;padding:2.5vw 3vw;min-height:0}
+.rv-media{flex:1;align-self:stretch;display:grid;place-items:center;min-width:0;min-height:0}
+.rv-media img,.rv-media canvas{width:auto;height:auto;min-width:0;object-fit:contain;max-width:100%;max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.6);display:block}
+.rv-side{width:min(380px,38vw);display:flex;flex-direction:column;gap:14px;flex:none}
+.rv-side h2{margin:0 0 4px;font-size:30px;line-height:1.15}
+.rv-side .big{min-height:76px;font-size:22px;font-weight:800;border-radius:20px}
+.rv-side .big small{display:block;font-size:13px;font-weight:600;opacity:.75}
+.row{display:flex;gap:12px}.row>*{flex:1}
+#rvStatus{color:var(--mute);margin:0;min-height:1.4em;font-size:15px}
+#rvTimer{height:6px;background:rgba(255,255,255,.07);flex:none}
+#rvTimer i{display:block;height:100%;background:var(--acc);transform-origin:left;transition:transform .1s linear}
+@media (orientation:portrait){.rv{flex-direction:column}.rv-side{width:100%;max-width:600px}.rv-media img,.rv-media canvas{max-height:56vh;max-height:56dvh}}
+
+/* MODALS */
+.modal{position:fixed;inset:0;z-index:40;display:none;background:rgba(5,9,15,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.modal.on{display:flex;animation:fade .25s}
+.sheet{background:var(--bg);width:100%;height:100%;display:flex;flex-direction:column}
+.scroll{overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.sheet-body{flex:1;padding:6px 22px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:18px;align-content:start}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px 20px}
+.sec h3{margin:2px 0 8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.f{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid rgba(255,255,255,.06)}
+.sec h3+.f,.sec .note+.f{border-top:0}
+.f>span{color:#dbe3ee}.f small{display:block;color:var(--mute);font-size:13px}
+.f input[type=text],.f select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;width:240px;max-width:58%}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:54px;height:32px;border-radius:99px;background:#33415a;position:relative;flex:none;margin:0;transition:background .2s}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
+input[type=checkbox]:checked{background:var(--acc)}input[type=checkbox]:checked::after{transform:translateX(22px)}
+input[type=color]{-webkit-appearance:none;appearance:none;width:64px;height:42px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:4px}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border:0;border-radius:8px}
+.note{color:var(--mute);font-size:14px;margin:0 0 6px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.sw{width:46px;height:46px;min-height:0;padding:0;border-radius:12px;border:2px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:18px}
+.asset{display:flex;align-items:center;gap:8px}
+.asset img{height:42px;max-width:90px;object-fit:contain;background:repeating-conic-gradient(#3a465a 0 25%,#2a3446 0 50%) 0 0/12px 12px;border-radius:8px}
+ol.help{margin:0;padding-left:22px;color:#cfd9e6;font-size:15px}ol.help li{margin:6px 0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:26px;padding:22px;max-width:94vw;max-height:94vh;display:flex;flex-direction:column;gap:16px;align-items:center}
+.box img,.box video{max-width:86vw;max-height:70vh;border-radius:8px;display:block}
+#pinDots{display:flex;gap:14px;height:22px}#pinDots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--mute)}#pinDots i.f{background:var(--acc);border-color:var(--acc)}
+#pinPad{display:grid;grid-template-columns:repeat(3,84px);gap:12px}#pinPad button{height:76px;font-size:28px;border-radius:50%}
+.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+#gGrid{flex:1;padding:6px 22px 30px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-content:start}
+.gi{padding:0;min-height:0;aspect-ratio:1;border-radius:14px;overflow:hidden;position:relative;background:#1b2637}
+.gi img{width:100%;height:100%;object-fit:contain;display:block}
+.gi span{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.6);border-radius:8px;padding:2px 8px;font-size:13px}
+#toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#fff;color:#0b111a;padding:12px 22px;border-radius:14px;font-weight:700;z-index:60;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:50}
+#flash.go{animation:fl .5s ease-out}@keyframes fl{0%{opacity:1}100%{opacity:0}}
+#printArea{display:none}
+#recHost{position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none}
+@media print{html,body{position:static!important;overflow:visible!important;height:auto!important;background:#fff!important}body>*:not(#printArea){display:none!important}#printArea{display:block!important}#printArea img{width:100%;height:auto;display:block}}
+</style>
+</head>
+<body>
+
+<!-- ZAČETNI ZASLON -->
+<section id="attract" class="screen on">
+  <video id="bgVideo" muted playsinline autoplay></video>
+  <div class="att-shade"></div>
+  <div class="att-content">
+    <img id="attLogo" alt="" hidden>
+    <h1 id="attTitle"></h1>
+    <p id="attSub"></p>
+    <div class="tap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>Dotakni se za začetek</div>
+  </div>
+  <div id="attRecent"></div>
+  <div class="brand"><b>Booth<em>IQ</em></b> &nbsp;·&nbsp; Rehar Media Tech</div>
+  <div id="adminHot" aria-label="Nastavitve">⚙</div>
+  <div id="hint" hidden>Za nastavitve drži ⚙</div>
+  <div id="camWarn" hidden></div>
+</section>
+
+<!-- IZBIRA NAČINA -->
+<section id="choose" class="screen">
+  <header class="bar"><div><button class="ghost" data-go="attract">‹ Nazaj</button></div><h2>Izberi način</h2><div></div></header>
+  <div id="cards"></div>
+</section>
+
+<!-- FOTOGRAFIRANJE -->
+<section id="shoot" class="screen">
+  <header class="bar"><div><button class="ghost" id="shootBack">‹ Nazaj</button></div><h2 id="shootTitle"></h2><div><span class="pill" id="shotPill"></span></div></header>
+  <div id="stage">
+    <div id="frame">
+      <video id="video" muted playsinline autoplay></video>
+      <div id="cd"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="54"/><circle id="cdRing" cx="60" cy="60" r="54"/></svg><span id="cdNum"></span></div>
+      <div id="msg"></div>
+      <div id="camWarn2" hidden>Demo način – kamera ni aktivna</div>
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="controls"><div id="filters" class="chips"></div><button id="go">START</button></div>
+    <div id="tray"></div>
+  </div>
+</section>
+
+<!-- PREGLED -->
+<section id="review" class="screen">
+  <div class="rv">
+    <div class="rv-media"><img id="rvImg" alt=""><canvas id="rvCanvas" hidden></canvas></div>
+    <aside class="rv-side">
+      <h2>Tvoj spomin je pripravljen!</h2>
+      <div id="rvFilters" class="chips" style="justify-content:flex-start"></div>
+      <button id="rvShare" class="btn-acc big">Deli / Shrani<small>AirDrop · Fotografije · Sporočila</small></button>
+      <button id="rvPrint">🖨&nbsp; Natisni</button>
+      <div class="row"><button id="rvRetake" class="ghost">↺ Ponovi</button><button id="rvDone" class="ghost">Končaj ✓</button></div>
+      <p id="rvStatus"></p>
+    </aside>
+  </div>
+  <div id="rvTimer"><i></i></div>
+</section>
+
+<!-- NASTAVITVE -->
+<div class="modal" id="mSettings"><div class="sheet">
+  <header class="bar"><div></div><h2>Booth<em>IQ</em> · Nastavitve</h2><div><button class="btn-acc" id="setClose">Zapri ✓</button></div></header>
+  <div class="sheet-body scroll">
+    <section class="sec"><h3>Dogodek</h3>
+      <label class="f"><span>Naslov</span><input type="text" data-k="title" maxlength="60"></label>
+      <label class="f"><span>Podnaslov<small>npr. Ana &amp; Luka · Bled</small></span><input type="text" data-k="subtitle" maxlength="80"></label>
+      <label class="f"><span>Prikaži datum</span><input type="checkbox" data-k="showDate"></label>
+      <label class="f"><span>Pisava</span><select data-k="font"><option value="sans">Moderna</option><option value="avenir">Elegantna</option><option value="serif">Klasična</option><option value="script">Pisana</option></select></label>
+    </section>
+
+    <section class="sec"><h3>Videz predloge</h3>
+      <div class="f"><span>Barvna shema</span><div class="swatches" id="swatches"></div></div>
+      <label class="f"><span>Barva ozadja</span><input type="color" data-k="bg"></label>
+      <label class="f"><span>Barva besedila</span><input type="color" data-k="fg"></label>
+      <label class="f"><span>Logo in besedilo na fotografiji</span><input type="checkbox" data-k="branding"></label>
+      <div class="f"><span>Logotip<small>PNG s prozornim ozadjem</small></span><div class="asset" data-asset="logo"></div></div>
+      <div class="f"><span>Predogled<small>uporabi trenutno sliko kamere</small></span><div class="btns"><button class="sm" data-prev="strip">Trak</button><button class="sm" data-prev="grid">2×2</button><button class="sm" data-prev="single">Ena</button><button class="sm" data-prev="boomerang">Boom</button></div></div>
+    </section>
+
+    <section class="sec"><h3>Lastni okvirji (PNG čez fotografijo)</h3>
+      <p class="note">Okvir oblikuj npr. v Canvi kot PNG s prozornimi okni za fotografije. »Vodilo« ti da predlogo s točnimi mesti fotografij.</p>
+      <div class="f"><span>Foto trak<small>600 × 1800 px (en trak)</small></span><div class="asset" data-asset="ov_strip"><button class="sm" data-guide="strip">Vodilo</button></div></div>
+      <div class="f"><span>Mreža 2×2<small>1200 × 1800 px</small></span><div class="asset" data-asset="ov_grid"><button class="sm" data-guide="grid">Vodilo</button></div></div>
+      <div class="f"><span>Ena fotografija<small>1800 × 1200 px</small></span><div class="asset" data-asset="ov_single"><button class="sm" data-guide="single">Vodilo</button></div></div>
+      <div class="f"><span>Boomerang<small>1080 × 1080 px</small></span><div class="asset" data-asset="ov_boomerang"><button class="sm" data-guide="boomerang">Vodilo</button></div></div>
+    </section>
+
+    <section class="sec"><h3>Načini in filtri</h3>
+      <label class="f"><span>Foto trak<small>4 fotografije · 2 traka 5×15 cm</small></span><input type="checkbox" data-k="layouts.strip"></label>
+      <label class="f"><span>Mreža 2×2<small>4 fotografije · 10×15 cm</small></span><input type="checkbox" data-k="layouts.grid"></label>
+      <label class="f"><span>Ena fotografija<small>15×10 cm</small></span><input type="checkbox" data-k="layouts.single"></label>
+      <label class="f"><span>Boomerang<small id="boomNote">video v zanki</small></span><input type="checkbox" data-k="layouts.boomerang"></label>
+      <label class="f"><span>Gostje izberejo filter</span><input type="checkbox" data-k="allowFilter"></label>
+      <label class="f"><span>Privzeti filter</span><select data-k="filter" id="defFilter"></select></label>
+    </section>
+
+    <section class="sec"><h3>Fotografiranje</h3>
+      <label class="f"><span>Odštevanje pred prvo</span><select data-k="countdown" data-num><option>3</option><option>5</option><option>7</option><option>10</option></select></label>
+      <label class="f"><span>Odštevanje med fotografijami</span><select data-k="between" data-num><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label class="f"><span>Zvočni signali</span><input type="checkbox" data-k="sound"></label>
+      <label class="f"><span>Zrcali predogled<small>kot ogledalo – naravno za goste</small></span><input type="checkbox" data-k="mirrorPreview"></label>
+      <label class="f"><span>Zrcali končno fotografijo<small>izklopi, če mora biti napis v ozadju berljiv</small></span><input type="checkbox" data-k="mirrorOutput"></label>
+    </section>
+
+    <section class="sec"><h3>Kamera</h3>
+      <label class="f"><span>Kamera</span><select id="camSel"></select></label>
+      <div class="f"><span>Ločljivost</span><span id="camRes" style="color:var(--mute)">–</span></div>
+      <div class="f"><span>Ponovno zaženi kamero</span><button class="sm" id="camRestart">Zaženi</button></div>
+    </section>
+
+    <section class="sec"><h3>Kiosk</h3>
+      <label class="f"><span>Samodejna vrnitev na začetek</span><select data-k="autoReturn" data-num><option value="30">30 s</option><option value="45">45 s</option><option value="60">60 s</option><option value="90">90 s</option><option value="120">2 min</option><option value="0">Izklopljeno</option></select></label>
+      <label class="f"><span>PIN za nastavitve<small>prazno = brez PIN-a</small></span><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" data-k="pin" autocomplete="off"></label>
+      <label class="f"><span>Zaslon se ne ugasne</span><input type="checkbox" data-k="wake"></label>
+      <label class="f"><span>Gumb za tiskanje</span><input type="checkbox" data-k="print"></label>
+      <label class="f"><span>Zadnje fotografije na začetnem zaslonu</span><input type="checkbox" data-k="showRecent"></label>
+      <div class="f"><span>Celozaslonski način</span><button class="sm" id="fsBtn">Vklopi</button></div>
+    </section>
+
+    <section class="sec"><h3>Galerija dogodka</h3>
+      <div class="f"><span id="galInfo">–</span><div class="btns"><button class="sm btn-acc" id="galOpen">Odpri</button></div></div>
+    </section>
+
+    <section class="sec"><h3>Kartica (USB-C čitalnik)</h3>
+      <p class="note">Vstavi kartico → »Izvozi nove« → v meniju izberi <b>Shrani v Datoteke</b> → izberi kartico (npr. mapo BoothIQ) → Shrani. Izvozijo se samo fotografije, ki še niso na kartici, po 25 naenkrat.</p>
+      <div class="f"><span id="expInfo">–</span><button class="sm btn-acc" id="expNew">Izvozi nove</button></div>
+      <div class="f"><span>Vse ponovno (npr. na drugo kartico)<small id="expAllInfo"></small></span><button class="sm" id="expAll">Izvozi vse</button></div>
+      <div class="f"><span>Nov dogodek</span><button class="sm danger" id="galClear">Izbriši vse</button></div>
+    </section>
+
+    <section class="sec"><h3>Navodila za iPad</h3>
+      <ol class="help">
+        <li>Odpri aplikacijo preko <b>HTTPS</b> povezave v Safariju (GitHub Pages) – brez tega kamera ne deluje.</li>
+        <li>Safari → Deli → <b>Dodaj na začetni zaslon</b>. Aplikacija se nato odpre celozaslonsko.</li>
+        <li>Nastavitve iPada → Dostopnost → <b>Vodeni dostop</b>: vklopi, v aplikaciji trikrat pritisni stranski gumb. Gostje ne morejo zapustiti aplikacije.</li>
+        <li>Za tiskanje uporabi tiskalnik z <b>AirPrint</b> in papir 10×15 cm.</li>
+        <li>Fotografije se sproti shranjujejo na iPad. Med dogodkom in na koncu jih z »Izvozi nove« preneseš na kartico. Galerijo izbriši šele, ko je vse na kartici.</li>
+        <li>Nastavitve odpreš z dolgim pritiskom (1,5 s) na ⚙ zgoraj desno na začetnem zaslonu.</li>
+      </ol>
+    </section>
+
+    <section class="sec"><h3>Ponastavitev</h3>
+      <div class="f"><span>Vse nastavitve na privzete</span><button class="sm danger" id="resetAll">Ponastavi</button></div>
+    </section>
+  </div>
+</div></div>
+
+<!-- PIN -->
+<div class="modal" id="mPin"><div class="box">
+  <h2 style="margin:0">Vnesi PIN</h2>
+  <div id="pinDots"></div>
+  <div id="pinPad"></div>
+</div></div>
+
+<!-- PREDOGLED / OGLED -->
+<div class="modal" id="mView"><div class="box">
+  <div id="viewMedia"></div>
+  <div class="row" id="viewBtns" style="width:100%"></div>
+</div></div>
+
+<!-- GALERIJA -->
+<div class="modal" id="mGallery"><div class="sheet">
+  <header class="bar"><div><button class="ghost" id="galBack">‹ Nazaj</button></div><h2 id="galTitle">Galerija</h2><div></div></header>
+  <div id="gGrid" class="scroll"></div>
+</div></div>
+
+<div id="flash"></div>
+<div id="toast"></div>
+<div id="recHost"></div>
+<div id="printArea"></div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const toBlob=(c,t='image/jpeg',q=.93)=>new Promise(r=>c.toBlob(r,t,q));
+
+/* ---------- NASTAVITVE ---------- */
+const DEF={title:'Moj dogodek',subtitle:'',showDate:true,font:'sans',bg:'#ffffff',fg:'#1a1f2b',branding:true,
+  layouts:{strip:true,grid:true,single:true,boomerang:true},filter:'none',allowFilter:true,countdown:5,between:3,
+  sound:true,mirrorPreview:true,mirrorOutput:true,deviceId:'',facing:'user',autoReturn:60,pin:'',wake:true,print:true,showRecent:true,count:0,seenAdmin:false};
+let S=load();
+function load(){let s={};try{s=JSON.parse(localStorage.getItem('boothiq.v2')||'{}')}catch(e){}
+  const o=Object.assign({},DEF,s);o.layouts=Object.assign({},DEF.layouts,s.layouts||{});return o}
+function saveS(){try{localStorage.setItem('boothiq.v2',JSON.stringify(S))}catch(e){}}
+const getK=k=>k.split('.').reduce((o,p)=>o[p],S);
+function setK(k,v){const p=k.split('.');let o=S;while(p.length>1)o=o[p.shift()];o[p[0]]=v}
+
+const FONTS={sans:{f:'-apple-system,system-ui,"Helvetica Neue",Arial,sans-serif',w:800},
+  avenir:{f:'"Avenir Next",Avenir,"Century Gothic","Segoe UI",sans-serif',w:600},
+  serif:{f:'Didot,"Bodoni 72",Georgia,"Times New Roman",serif',w:400},
+  script:{f:'"Snell Roundhand","Savoye LET","Segoe Script","Brush Script MT",cursive',w:700}};
+const THEMES=[['#ffffff','#1a1f2b'],['#f3e9d8','#5a4632'],['#111111','#ffffff'],['#141b2a','#e6c98a'],['#f7dfe3','#7a3346'],['#dff5ee','#1c5145']];
+
+const LAYOUTS={
+  strip:{name:'Foto trak',desc:'4 fotografije · 2 traka 5×15 cm',shots:4},
+  grid:{name:'Mreža 2×2',desc:'4 fotografije · 10×15 cm',shots:4},
+  single:{name:'Ena fotografija',desc:'Velika slika · 15×10 cm',shots:1},
+  boomerang:{name:'Boomerang',desc:'Video v zanki za telefon',shots:0}};
+function geom(id){switch(id){
+  case 'strip':return{W:600,H:1800,cw:540,ch:360,cells:[0,1,2,3].map(i=>({x:30,y:30+i*378})),footer:{x:30,y:1536,w:540,h:234}};
+  case 'grid':return{W:1200,H:1800,cw:535,ch:669,cells:[0,1,2,3].map(i=>({x:50+(i%2)*565,y:50+Math.floor(i/2)*699})),footer:{x:50,y:1440,w:1100,h:320}};
+  case 'single':return{W:1800,H:1200,cw:1720,ch:968,cells:[{x:40,y:40}],footer:{x:40,y:1022,w:1720,h:158}};
+  default:return{W:720,H:720,cw:720,ch:720,cells:[{x:0,y:0}],footer:null};}}
+const DIAG={strip:'<div class="d-strip"><div><i></i><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i></div></div>',
+  grid:'<div class="d-grid"><i></i><i></i><i></i><i></i></div>',single:'<div class="d-single"><i></i></div>',boomerang:'<span class="d-boom">∞</span>'};
+
+/* ---------- FILTRI (ista matrika za predogled in izvoz) ---------- */
+const FILTERS={none:{n:'Original',o:[]},glam:{n:'Glam',o:[['brightness',1.07],['contrast',.92],['saturate',1.12]]},
+  bw:{n:'Č/B',o:[['grayscale',1],['contrast',1.1]]},noir:{n:'Noir',o:[['grayscale',1],['contrast',1.45],['brightness',.95]]},
+  vintage:{n:'Vintage',o:[['sepia',.45],['contrast',1.05],['saturate',.85],['brightness',1.05]]},warm:{n:'Toplo',o:[['sepia',.22],['saturate',1.3],['brightness',1.03]]}};
+const cssOf=f=>(FILTERS[f]||FILTERS.none).o.map(([k,v])=>`${k}(${v})`).join(' ')||'none';
+function opMat(k,a){const g=1-a;
+  if(k==='brightness')return[[a,0,0,0],[0,a,0,0],[0,0,a,0]];
+  if(k==='contrast'){const o=.5-.5*a;return[[a,0,0,o],[0,a,0,o],[0,0,a,o]]}
+  if(k==='grayscale')return[[.2126+.7874*g,.7152-.7152*g,.0722-.0722*g,0],[.2126-.2126*g,.7152+.2848*g,.0722-.0722*g,0],[.2126-.2126*g,.7152-.7152*g,.0722+.9278*g,0]];
+  if(k==='sepia')return[[.393+.607*g,.769-.769*g,.189-.189*g,0],[.349-.349*g,.686+.314*g,.168-.168*g,0],[.272-.272*g,.534-.534*g,.131+.869*g,0]];
+  if(k==='saturate')return[[.213+.787*a,.715-.715*a,.072-.072*a,0],[.213-.213*a,.715+.285*a,.072-.072*a,0],[.213-.213*a,.715-.715*a,.072+.928*a,0]];
+  return[[1,0,0,0],[0,1,0,0],[0,0,1,0]]}
+function mul(A,B){const R=[];for(let i=0;i<3;i++){R[i]=[];for(let j=0;j<4;j++){let v=0;for(let k=0;k<3;k++)v+=A[i][k]*B[k][j];if(j===3)v+=A[i][3];R[i][j]=v}}return R}
+function applyFilter(ctx,w,h,f){const ops=(FILTERS[f]||FILTERS.none).o;if(!ops.length)return;
+  let M=[[1,0,0,0],[0,1,0,0],[0,0,1,0]];for(const[k,a]of ops)M=mul(opMat(k,a),M);
+  const im=ctx.getImageData(0,0,w,h),d=im.data,m=M.flat(),o0=m[3]*255,o1=m[7]*255,o2=m[11]*255;
+  for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2];
+    d[i]=m[0]*r+m[1]*g+m[2]*b+o0;d[i+1]=m[4]*r+m[5]*g+m[6]*b+o1;d[i+2]=m[8]*r+m[9]*g+m[10]*b+o2}
+  ctx.putImageData(im,0,0)}
+function filtered(cell,f){if(!(FILTERS[f]||FILTERS.none).o.length)return cell;const c=mk(cell.width,cell.height),x=c.getContext('2d');x.drawImage(cell,0,0);applyFilter(x,c.width,c.height,f);return c}
+
+/* ---------- INDEXEDDB (galerija + logotipi) ---------- */
+let db=null;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('boothiq',1);
+  r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('shots'))d.createObjectStore('shots',{keyPath:'id'});if(!d.objectStoreNames.contains('assets'))d.createObjectStore('assets')};
+  r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
+function idb(store,mode,op){return new Promise((res,rej)=>{if(!db)return rej(new Error('Ni shrambe'));const t=db.transaction(store,mode);const q=op(t.objectStore(store));t.oncomplete=()=>res(q?q.result:undefined);t.onerror=t.onabort=()=>rej(t.error)})}
+const dbPut=(st,v,k)=>idb(st,'readwrite',s=>k===undefined?s.put(v):s.put(v,k));
+const dbGet=(st,k)=>idb(st,'readonly',s=>s.get(k));
+const dbDel=(st,k)=>idb(st,'readwrite',s=>s.delete(k));
+const dbAll=st=>idb(st,'readonly',s=>s.getAll());
+const dbClear=st=>idb(st,'readwrite',s=>s.clear());
+
+const A={};const AKEYS=['logo','ov_strip','ov_grid','ov_single','ov_boomerang'];
+async function setAsset(k,blob,save=true){if(A[k+'Url'])URL.revokeObjectURL(A[k+'Url']);delete A[k];delete A[k+'Url'];
+  if(!blob){if(save&&db)await dbDel('assets',k).catch(()=>{});return}
+  const url=URL.createObjectURL(blob),img=new Image();img.src=url;await img.decode();A[k]=img;A[k+'Url']=url;
+  if(save&&db)await dbPut('assets',blob,k).catch(()=>toast('Slike ni bilo mogoče shraniti trajno'))}
+async function loadAssets(){if(!db)return;for(const k of AKEYS){try{const b=await dbGet('assets',k);if(b)await setAsset(k,b,false)}catch(e){}}}
+
+/* ---------- ZVOK, ZASLON ---------- */
+let AC=null,wl=null;
+function beep(f=880,d=.12,v=.22){if(!S.sound||!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+function shutter(){if(!S.sound||!AC)return;try{const n=Math.floor(AC.sampleRate*.15),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+  const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=2500;f.Q.value=.7;const g=AC.createGain();g.gain.value=.7;s.connect(f).connect(g).connect(AC.destination);s.start()}catch(e){}}
+async function wake(){if(!S.wake||!('wakeLock' in navigator)||wl)return;try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch(e){}}
+function unlock(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state!=='running')AC.resume().catch(()=>{});wake();if(!liveTrack())startCam()}
+
+/* ---------- KAMERA ---------- */
+let stream=null,camBusy=null;
+const liveTrack=()=>!!stream&&stream.getVideoTracks().some(t=>t.readyState==='live');
+function camErr(t){$('#camWarn').hidden=!t;$('#camWarn').textContent=t||'';$('#camWarn2').hidden=!t}
+function startCam(){if(camBusy)return camBusy;camBusy=(async()=>{
+  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camErr(window.isSecureContext?'Brskalnik ne podpira kamere – demo način.':'Kamera zahteva HTTPS povezavo – demo način.');return false}
+  const v={width:{ideal:1920},height:{ideal:1440}};if(S.deviceId)v.deviceId={exact:S.deviceId};else v.facingMode=S.facing;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:v,audio:false})}
+  catch(e){if(S.deviceId){S.deviceId='';saveS();camBusy=null;return startCam()}camErr('Kamera ni dostopna ('+e.name+') – demo način.');return false}
+  for(const id of['#video','#bgVideo']){const el=$(id);el.srcObject=stream;el.play().catch(()=>{})}
+  stream.getVideoTracks()[0].addEventListener('ended',()=>{stream=null});
+  camErr('');listCams();return true})().finally(()=>{camBusy=null});return camBusy}
+async function listCams(){const sel=$('#camSel');let devs=[];try{devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){}
+  sel.innerHTML='';const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)};
+  add('','Sprednja (samodejno)');add('env','Zadnja (samodejno)');devs.forEach((d,i)=>add(d.deviceId,d.label||('Kamera '+(i+1))));
+  sel.value=S.deviceId||(S.facing==='environment'?'env':'')}
+$('#camSel').onchange=e=>{const v=e.target.value;if(v===''){S.deviceId='';S.facing='user'}else if(v==='env'){S.deviceId='';S.facing='environment'}else S.deviceId=v;saveS();startCam()};
+$('#camRestart').onclick=()=>startCam();
+$('#video').addEventListener('loadedmetadata',e=>{$('#camRes').textContent=e.target.videoWidth+' × '+e.target.videoHeight});
+
+function demo(x,w,h,hi,ph){const hu=[190,280,160,30][hi%4],g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,`hsl(${hu},45%,48%)`);g.addColorStop(1,`hsl(${hu+40},50%,26%)`);
+  x.fillStyle=g;x.fillRect(0,0,w,h);const r=Math.min(w,h)*.2,cx=w/2+Math.sin(ph/3)*w*.18,cy=h*.46;
+  x.fillStyle='#ffe0bd';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.fillStyle='#2a2a2a';
+  x.beginPath();x.arc(cx-r*.35,cy-r*.2,r*.1,0,7);x.arc(cx+r*.35,cy-r*.2,r*.1,0,7);x.fill();
+  x.lineWidth=r*.09;x.strokeStyle='#2a2a2a';x.beginPath();x.arc(cx,cy+r*.05,r*.5,.2*Math.PI,.8*Math.PI);x.stroke();
+  x.fillStyle='rgba(255,255,255,.9)';x.font=`700 ${Math.round(h*.07)}px system-ui,sans-serif`;x.textAlign='center';x.fillText('DEMO '+(hi+1),w/2,h*.9)}
+function grab(w,h,hi=0,ph=0){const c=mk(w,h),x=c.getContext('2d'),v=$('#video'),vw=v.videoWidth,vh=v.videoHeight;
+  if(liveTrack()&&vw){const ar=w/h;let sw=vw,sh=vw/ar;if(sh>vh){sh=vh;sw=vh*ar}
+    if(S.mirrorOutput){x.translate(w,0);x.scale(-1,1)}x.drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h)}
+  else demo(x,w,h,hi,ph);return c}
+
+/* ---------- KOMPOZICIJA ---------- */
+function subText(){return[S.subtitle.trim(),S.showDate?new Date().toLocaleDateString('sl-SI',{day:'numeric',month:'long',year:'numeric'}):''].filter(Boolean).join('  ·  ')}
+function drawFooter(x,r,fg=S.fg){if(!r)return;const F=FONTS[S.font]||FONTS.sans,t=S.title.trim(),s=subText(),lg=A.logo;
+  x.save();x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';
+  const font=(px,w)=>`${w} ${Math.max(8,Math.round(px))}px ${F.f}`;
+  const fit=(txt,px,w,maxW)=>{x.font=font(px,w);const m=x.measureText(txt).width;return m>maxW?px*maxW/m:px};
+  const cx=r.x+r.w/2;
+  if(r.w/r.h>4){let lw=0;if(lg){let lh=r.h*.78;lw=Math.min(lg.width*lh/lg.height,r.w*.28);lh=lg.height*lw/lg.width;x.drawImage(lg,r.x,r.y+(r.h-lh)/2,lw,lh)}
+    const maxW=r.w-2*(lw+24),ts=t?fit(t,r.h*.42,F.w,maxW):0,ss=s?fit(s,r.h*.2,400,maxW):0,gap=ts&&ss?r.h*.08:0;let y=r.y+(r.h-ts-gap-ss)/2;
+    if(t){x.font=font(ts,F.w);x.fillText(t,cx,y+ts/2);y+=ts+gap}if(s){x.font=font(ss,400);x.globalAlpha=.8;x.fillText(s,cx,y+ss/2)}}
+  else{const hasT=!!(t||s);let lh=0,lw=0;if(lg){lh=r.h*(hasT?.42:.8);lw=lg.width*lh/lg.height;if(lw>r.w*.8){lw=r.w*.8;lh=lg.height*lw/lg.width}}
+    const maxW=r.w*.94,ts=t?fit(t,r.h*(lg?.2:.3),F.w,maxW):0,ss=s?fit(s,r.h*(lg?.1:.13),400,maxW):0,g1=lg&&hasT?r.h*.07:0,g2=ts&&ss?r.h*.05:0;
+    let y=r.y+(r.h-(lh+g1+ts+g2+ss))/2;
+    if(lg){x.drawImage(lg,cx-lw/2,y,lw,lh);y+=lh+g1}if(t){x.font=font(ts,F.w);x.fillText(t,cx,y+ts/2);y+=ts+g2}if(s){x.font=font(ss,400);x.globalAlpha=.8;x.fillText(s,cx,y+ss/2)}}
+  x.restore()}
+function compose(id,cells,filter){const g=geom(id),c=mk(g.W,g.H),x=c.getContext('2d');
+  x.fillStyle=S.bg;x.fillRect(0,0,g.W,g.H);
+  cells.forEach((cell,i)=>{const p=g.cells[i];if(p)x.drawImage(filtered(cell,filter),p.x,p.y,g.cw,g.ch)});
+  if(S.branding)drawFooter(x,g.footer);
+  if(A['ov_'+id])x.drawImage(A['ov_'+id],0,0,g.W,g.H);
+  if(id==='strip'){const o=mk(1200,1800),ox=o.getContext('2d');ox.drawImage(c,0,0);ox.drawImage(c,600,0);return o}
+  return c}
+function boomLayer(){const c=mk(720,720),x=c.getContext('2d');
+  if(S.branding&&(S.title.trim()||A.logo||subText())){const g=x.createLinearGradient(0,520,0,720);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.6)');x.fillStyle=g;x.fillRect(0,520,720,200);drawFooter(x,{x:30,y:612,w:660,h:88},'#ffffff')}
+  if(A.ov_boomerang)x.drawImage(A.ov_boomerang,0,0,720,720);return c}
+const drawBoom=(x,f,layer)=>{x.drawImage(f,0,0,720,720);x.drawImage(layer,0,0)};
+function scaleTo(c,max){const s=Math.min(1,max/Math.max(c.width,c.height)),t=mk(Math.round(c.width*s),Math.round(c.height*s));t.getContext('2d').drawImage(c,0,0,t.width,t.height);return t}
+function guide(id){const g=geom(id),c=mk(id==='boomerang'?1080:g.W,id==='boomerang'?1080:g.H),x=c.getContext('2d'),k=c.width/g.W;
+  x.fillStyle='rgba(255,255,255,1)';x.fillRect(0,0,c.width,c.height);x.textAlign='center';x.textBaseline='middle';
+  g.cells.forEach((p,i)=>{x.clearRect(p.x*k,p.y*k,g.cw*k,g.ch*k);x.strokeStyle='#e0457b';x.lineWidth=4;x.setLineDash([18,12]);x.strokeRect(p.x*k+2,p.y*k+2,g.cw*k-4,g.ch*k-4);
+    x.fillStyle='#e0457b';x.font=`700 ${Math.round(28*k)}px system-ui,sans-serif`;x.fillText(`FOTO ${i+1} · prozorno · ${Math.round(g.cw*k)}×${Math.round(g.ch*k)}`,(p.x+g.cw/2)*k,(p.y+g.ch/2)*k)});
+  if(g.footer){const f=g.footer;x.strokeStyle='#888';x.setLineDash([10,10]);x.strokeRect(f.x,f.y,f.w,f.h);x.fillStyle='#888';x.font='600 26px system-ui,sans-serif';x.fillText('prostor za logo in besedilo',f.x+f.w/2,f.y+f.h/2)}
+  return c}
+
+/* ---------- DELJENJE / TISK ---------- */
+const slug=s=>(s||'BoothIQ').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'')||'BoothIQ';
+const extOf=t=>/mp4/.test(t)?'mp4':/webm/.test(t)?'webm':/png/.test(t)?'png':'jpg';
+const fname=(blob,id)=>`${slug(S.title)}-${new Date(id||Date.now()).toISOString().slice(0,19).replace(/[T:]/g,'-')}.${extOf(blob.type)}`;
+async function shareFiles(files){if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});return'ok'}catch(e){if(e.name==='AbortError')return'cancel'}}
+  for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}return'download'}
+const shareBlob=(blob,name)=>shareFiles([new File([blob],name,{type:blob.type})]);
+function dataUrlBlob(u){const[h,b]=u.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.match(/:(.*?);/)[1]})}
+function printUrl(url,landscape){$('#pageStyle').textContent=`@page{size:${landscape?'6in 4in':'4in 6in'};margin:0}`;
+  const pa=$('#printArea');pa.innerHTML='';const img=new Image();img.src=url;pa.append(img);
+  (img.decode?img.decode():Promise.resolve()).catch(()=>{}).then(()=>setTimeout(()=>window.print(),50))}
+
+/* ---------- UI POMOČNIKI ---------- */
+let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
+function showMsg(t){const m=$('#msg');m.textContent=t;m.classList.toggle('on',!!t)}
+function flash(){const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');shutter()}
+const word=n=>n%100===1?'fotografija':n%100===2?'fotografiji':(n%100===3||n%100===4)?'fotografije':'fotografij';
+const canBoom=typeof MediaRecorder!=='undefined'&&!!HTMLCanvasElement.prototype.captureStream;
+const enabled=()=>Object.keys(LAYOUTS).filter(k=>S.layouts[k]&&(k!=='boomerang'||canBoom));
+
+let screen='attract',idleT;
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));screen=id;
+  if(id!=='review'){stopRv();cancelAnimationFrame(boomAnim)}
+  if(id==='attract'){refreshAttract();$('#bgVideo').play().catch(()=>{})}
+  if(id==='shoot'){$('#video').play().catch(()=>{});requestAnimationFrame(fitFrame)}
+  bumpIdle()}
+function bumpIdle(){clearTimeout(idleT);if(screen==='choose'||(screen==='shoot'&&!busy))idleT=setTimeout(()=>{if(!anyModal())go('attract')},60000)}
+const anyModal=()=>!!document.querySelector('.modal.on');
+document.addEventListener('pointerdown',bumpIdle,true);
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+/* ---------- ZAČETNI ZASLON ---------- */
+async function refreshAttract(){const t=$('#attTitle'),F=FONTS[S.font]||FONTS.sans;t.textContent=S.title||'Photobooth';t.style.fontFamily=F.f;t.style.fontWeight=F.w;
+  $('#attSub').textContent=subText();const lg=$('#attLogo');lg.hidden=!A.logoUrl;if(A.logoUrl)lg.src=A.logoUrl;
+  $('#hint').hidden=S.seenAdmin;const box=$('#attRecent');box.querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));box.innerHTML='';
+  if(S.showRecent&&db){try{const items=(await dbAll('shots')).filter(i=>i.thumb).sort((a,b)=>b.ts-a.ts).slice(0,5);
+    items.forEach(it=>{const im=new Image();im.src=URL.createObjectURL(it.thumb);box.append(im)})}catch(e){}}}
+$('#attract').addEventListener('click',e=>{if(e.target.closest('#adminHot'))return;unlock();const L=enabled();if(L.length===1){cur=L[0];openShoot()}else{renderCards();go('choose')}});
+(()=>{const hot=$('#adminHot');let lp;
+  hot.addEventListener('pointerdown',e=>{e.stopPropagation();hot.classList.add('hold');lp=setTimeout(()=>{hot.classList.remove('hold');askPin()},1500)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>hot.addEventListener(ev,()=>{clearTimeout(lp);hot.classList.remove('hold')}));
+  hot.addEventListener('click',e=>e.stopPropagation());hot.addEventListener('contextmenu',e=>e.preventDefault())})();
+
+function renderCards(){const box=$('#cards');box.innerHTML='';enabled().forEach(id=>{const L=LAYOUTS[id],b=document.createElement('button');b.className='card';
+  b.innerHTML=`<div class="dg">${DIAG[id]}</div><h3></h3><p></p>`;b.querySelector('h3').textContent=L.name;b.querySelector('p').textContent=L.desc;
+  b.onclick=()=>{cur=id;openShoot()};box.append(b)})}
+
+/* ---------- FOTOGRAFIRANJE ---------- */
+let cur='strip',run=0,busy=false,filter='none',session=null;
+function fitFrame(){const st=$('#stage').getBoundingClientRect(),g=geom(cur),ar=g.cw/g.ch;let w=st.width-48,h=w/ar;if(h>st.height-16){h=st.height-16;w=h*ar}
+  const f=$('#frame');f.style.width=Math.max(50,w)+'px';f.style.height=Math.max(50,h)+'px'}
+addEventListener('resize',()=>{if(screen==='shoot')fitFrame()});
+function renderChips(sel,onPick){const box=$(sel);box.innerHTML='';box.hidden=!S.allowFilter;
+  Object.entries(FILTERS).forEach(([k,f])=>{const b=document.createElement('button');b.className='chip'+(k===filter?' on':'');b.textContent=f.n;
+    b.onclick=()=>{filter=k;box.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));onPick&&onPick(k)};box.append(b)})}
+function applyPreview(){const v=$('#video');v.style.filter=cssOf(filter);v.style.transform=S.mirrorPreview?'scaleX(-1)':'none';$('#bgVideo').style.transform=S.mirrorPreview?'scaleX(-1)':'none'}
+function openShoot(){const L=LAYOUTS[cur],g=geom(cur);run++;busy=false;filter=S.allowFilter?(filter&&session?filter:S.filter):S.filter;if(!FILTERS[filter])filter='none';
+  $('#shoot').style.setProperty('--ar',g.cw/g.ch);$('#shoot').classList.remove('busy');$('#shootTitle').textContent=L.name;
+  $('#shotPill').textContent=L.shots?`${L.shots} ${word(L.shots)}`:'video';renderChips('#filters',applyPreview);applyPreview();
+  $('#cd').classList.remove('on');showMsg('');$('#tray').innerHTML='';$('#shootBack').textContent='‹ Nazaj';go('shoot')}
+$('#shootBack').onclick=()=>{if(busy){run++;busy=false;$('#shoot').classList.remove('busy');$('#cd').classList.remove('on');showMsg('');$('#shootBack').textContent='‹ Nazaj';$('#shotPill').textContent='Preklicano';return}
+  enabled().length>1?(renderCards(),go('choose')):go('attract')};
+const CIRC=339.29;
+async function countdown(n,tok){const cd=$('#cd'),num=$('#cdNum'),ring=$('#cdRing');cd.classList.add('on');
+  for(let j=n;j>0;j--){if(tok!==run)return false;num.textContent=j;num.classList.remove('pop');void num.offsetWidth;num.classList.add('pop');
+    ring.style.transition='none';ring.style.strokeDashoffset=0;ring.getBoundingClientRect();ring.style.transition='stroke-dashoffset 1s linear';ring.style.strokeDashoffset=CIRC;
+    beep(j===1?1175:784,j===1?.2:.12);await wait(1000)}
+  cd.classList.remove('on');return tok===run}
+function buildTray(n){const t=$('#tray');t.innerHTML='';for(let i=0;i<n;i++){const s=document.createElement('div');s.className='slot';t.append(s)}}
+function fillTray(i,cell){const s=$('#tray').children[i];if(!s)return;const c=scaleTo(cell,200);c.style.filter=cssOf(filter);s.append(c);s.classList.add('done')}
+$('#go').onclick=async()=>{if(busy)return;unlock();busy=true;const tok=++run;$('#shoot').classList.add('busy');$('#shootBack').textContent='✕ Prekliči';clearTimeout(idleT);
+  try{cur==='boomerang'?await doBoom(tok):await doPhotos(tok)}catch(e){console.error(e);toast('Napaka: '+(e.message||e))}
+  finally{if(tok===run){busy=false;$('#shoot').classList.remove('busy');$('#shootBack').textContent='‹ Nazaj';showMsg('')}}};
+async function doPhotos(tok){const L=LAYOUTS[cur],g=geom(cur),cells=[];buildTray(L.shots);
+  for(let i=0;i<L.shots;i++){$('#shotPill').textContent=`${i+1} / ${L.shots}`;
+    if(!await countdown(i?S.between:S.countdown,tok))return;
+    const c=grab(g.cw,g.ch,i,0);flash();cells.push(c);fillTray(i,c);await wait(i<L.shots-1?800:500);if(tok!==run)return}
+  showMsg('Pripravljam …');await wait(40);if(tok!==run)return;
+  session={id:Date.now(),layout:cur,cells,filter,type:'image',saved:false};await renderSession(session);if(tok!==run)return;showMsg('');openReview()}
+async function doBoom(tok){$('#shotPill').textContent='Boomerang';if(!await countdown(S.countdown,tok))return;
+  showMsg('Gibaj se! 💃');beep(1175,.25);const frames=[];
+  for(let i=0;i<22;i++){frames.push(grab(720,720,0,i));await wait(65);if(tok!==run){showMsg('');return}}
+  showMsg('Pripravljam …');await wait(30);frames.forEach(f=>applyFilter(f.getContext('2d'),720,720,filter));
+  const seq=frames.concat(frames.slice(1,-1).reverse()),layer=boomLayer(),s={id:Date.now(),layout:'boomerang',type:'video',seq,layer,saved:false};
+  const tc=mk(720,720);drawBoom(tc.getContext('2d'),seq[0],layer);s.thumb=await toBlob(scaleTo(tc,400),'image/jpeg',.75);
+  if(tok!==run)return;session=s;
+  s.ready=recordSeq(seq,layer,3).then(b=>{s.blob=b;if(session===s){$('#rvShare').disabled=false;$('#rvStatus').textContent=''}})
+    .catch(e=>{console.error(e);if(session===s)$('#rvStatus').textContent='Videa ni bilo mogoče ustvariti na tej napravi.'});
+  showMsg('');openReview()}
+function pickMime(){for(const m of['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'])if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))return m;return''}
+function recordSeq(seq,layer,loops){return new Promise((res,rej)=>{const c=mk(720,720),x=c.getContext('2d');$('#recHost').append(c);drawBoom(x,seq[0],layer);
+  const st=c.captureStream(30),mime=pickMime();let rec;
+  try{rec=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:6e6}:{})}catch(e){try{rec=new MediaRecorder(st)}catch(e2){c.remove();return rej(e2)}}
+  const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{c.remove();st.getTracks().forEach(t=>t.stop());const b=new Blob(chunks,{type:(rec.mimeType||mime||'video/mp4').split(';')[0]});b.size?res(b):rej(new Error('prazen video'))};
+  rec.onerror=e=>{c.remove();rej(e.error||new Error('snemanje'))};
+  let i=0;const total=seq.length*loops;rec.start();
+  const iv=setInterval(()=>{i++;if(i>=total){clearInterval(iv);setTimeout(()=>rec.state!=='inactive'&&rec.stop(),120);return}drawBoom(x,seq[i%seq.length],layer)},1000/24)})}
+
+/* ---------- PREGLED ---------- */
+let rvT=null,rvLeft=0,sharing=false,boomAnim=0;
+async function renderSession(s){s.blob=null;const c=compose(s.layout,s.cells,s.filter);s.landscape=c.width>c.height;
+  s.blob=await toBlob(c,'image/jpeg',.93);s.thumb=await toBlob(scaleTo(c,400),'image/jpeg',.75);
+  if(s.url)URL.revokeObjectURL(s.url);s.url=URL.createObjectURL(s.blob)}
+function openReview(){const s=session,vid=s.type==='video';
+  $('#rvImg').hidden=vid;$('#rvCanvas').hidden=!vid;$('#rvPrint').hidden=vid||!S.print;$('#rvStatus').textContent='';
+  if(vid){$('#rvShare').disabled=!s.blob;if(!s.blob)$('#rvStatus').textContent='Pripravljam video …';playBoom(s);$('#rvFilters').hidden=true}
+  else{$('#rvImg').src=s.url;$('#rvShare').disabled=false;filter=s.filter;
+    renderChips('#rvFilters',async k=>{if(s.filter===k)return;s.filter=k;$('#rvShare').disabled=$('#rvPrint').disabled=true;$('#rvStatus').textContent='Uporabljam filter …';
+      await wait(20);await renderSession(s);if(session!==s)return;$('#rvImg').src=s.url;$('#rvShare').disabled=$('#rvPrint').disabled=false;$('#rvStatus').textContent='';if(s.saved)persist(s)})}
+  go('review');startRv()}
+function playBoom(s){const c=$('#rvCanvas');c.width=c.height=720;const x=c.getContext('2d');let i=0,last=0;cancelAnimationFrame(boomAnim);
+  const step=t=>{if(t-last>=1000/24){drawBoom(x,s.seq[i++%s.seq.length],s.layer);last=t}boomAnim=requestAnimationFrame(step)};boomAnim=requestAnimationFrame(step)}
+function startRv(){stopRv();const bar=$('#rvTimer');bar.style.visibility=S.autoReturn?'visible':'hidden';if(!S.autoReturn)return;rvLeft=S.autoReturn;
+  rvT=setInterval(()=>{if(sharing||anyModal())return;rvLeft-=.1;$('#rvTimer i').style.transform=`scaleX(${Math.max(0,rvLeft/S.autoReturn)})`;if(rvLeft<=0)finish()},100)}
+function stopRv(){clearInterval(rvT);rvT=null}
+$('#review').addEventListener('pointerdown',()=>{rvLeft=S.autoReturn});
+async function persist(s){if(!s||!db)return;try{if(s.ready)await s.ready.catch(()=>{});if(!s.blob)return;
+  await dbPut('shots',{id:s.id,ts:s.id,layout:s.layout,type:s.type,blob:s.blob,thumb:s.thumb,landscape:!!s.landscape,exported:false});
+  if(!s.saved){s.saved=true;S.count++;saveS()}}catch(e){console.warn(e);toast('Shranjevanje v galerijo ni uspelo')}}
+function finish(){stopRv();const s=session;session=null;cancelAnimationFrame(boomAnim);persist(s).finally(()=>{if(s){s.cells=s.seq=null;if(s.url)setTimeout(()=>URL.revokeObjectURL(s.url),1000)}if(screen==='attract')refreshAttract()});go('attract')}
+$('#rvDone').onclick=finish;
+$('#rvRetake').onclick=()=>{const s=session;session=null;if(s&&s.url)URL.revokeObjectURL(s.url);openShoot()};
+$('#rvShare').onclick=async()=>{const s=session;if(!s||!s.blob)return;sharing=true;persist(s);
+  const r=await shareBlob(s.blob,fname(s.blob,s.id));sharing=false;rvLeft=S.autoReturn;if(r==='download')toast('Datoteka prenesena')};
+$('#rvPrint').onclick=()=>{const s=session;if(!s||!s.url)return;persist(s);rvLeft=S.autoReturn;printUrl(s.url,s.landscape)};
+
+/* ---------- ADMIN: PIN ---------- */
+let pinBuf='';
+function askPin(){if(!S.pin)return openSettings();pinBuf='';drawPin();$('#mPin').classList.add('on')}
+function drawPin(){$('#pinDots').innerHTML=Array.from({length:Math.max(4,S.pin.length)},(_,i)=>`<i class="${i<pinBuf.length?'f':''}"></i>`).join('')}
+(()=>{const pad=$('#pinPad');['1','2','3','4','5','6','7','8','9','✕','0','⌫'].forEach(k=>{const b=document.createElement('button');b.textContent=k;
+  b.onclick=()=>{if(k==='✕'){$('#mPin').classList.remove('on');return}if(k==='⌫')pinBuf=pinBuf.slice(0,-1);else pinBuf+=k;drawPin();
+    if(pinBuf===S.pin){$('#mPin').classList.remove('on');openSettings()}else if(pinBuf.length>=S.pin.length){const box=$('#mPin .box');box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');setTimeout(()=>{pinBuf='';drawPin()},350)}};pad.append(b)})})();
+
+/* ---------- ADMIN: NASTAVITVE ---------- */
+function fillSettings(){document.querySelectorAll('[data-k]').forEach(el=>{const v=getK(el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else el.value=String(v)});
+  $('#boomNote').textContent=canBoom?'video v zanki':'ta brskalnik ne podpira snemanja videa';renderAssets();galInfo();listCams()}
+document.querySelectorAll('[data-k]').forEach(el=>{const ev=el.type==='checkbox'||el.tagName==='SELECT'?'change':'input';
+  el.addEventListener(ev,()=>{let v=el.type==='checkbox'?el.checked:(el.dataset.num!==undefined?+el.value:el.value);
+    if(el.dataset.k==='pin')v=String(v).replace(/\D/g,'').slice(0,6);setK(el.dataset.k,v);
+    if(!Object.values(S.layouts).some(Boolean)){S.layouts.strip=true;fillSettings()}saveS();applyS()})});
+(()=>{const box=$('#defFilter');Object.entries(FILTERS).forEach(([k,f])=>{const o=document.createElement('option');o.value=k;o.textContent=f.n;box.append(o)})})();
+(()=>{const box=$('#swatches');THEMES.forEach(([bg,fg])=>{const b=document.createElement('button');b.className='sw';b.style.background=bg;b.style.color=fg;b.textContent='A';
+  b.onclick=()=>{S.bg=bg;S.fg=fg;saveS();fillSettings()};box.append(b)})})();
+function renderAssets(){document.querySelectorAll('.asset').forEach(box=>{const k=box.dataset.asset;box.querySelectorAll('.dyn').forEach(n=>n.remove());
+  const img=new Image();img.className='dyn';img.hidden=!A[k+'Url'];if(A[k+'Url'])img.src=A[k+'Url'];
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/png,image/jpeg,image/*';inp.hidden=true;inp.className='dyn';
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{await setAsset(k,f);toast('Naloženo');renderAssets();refreshAttract()}catch(e){toast('Slike ni mogoče prebrati')}};
+  const up=document.createElement('button');up.className='sm dyn';up.textContent=A[k]?'Zamenjaj':'Naloži';up.onclick=()=>inp.click();
+  const rm=document.createElement('button');rm.className='sm danger dyn';rm.textContent='✕';rm.hidden=!A[k];rm.onclick=async()=>{await setAsset(k,null);renderAssets();refreshAttract()};
+  box.prepend(img);box.append(inp,up,rm)})}
+document.querySelectorAll('[data-guide]').forEach(b=>b.onclick=()=>{const id=b.dataset.guide;const blob=dataUrlBlob(guide(id).toDataURL('image/png'));shareBlob(blob,`BoothIQ-vodilo-${id}.png`)});
+document.querySelectorAll('[data-prev]').forEach(b=>b.onclick=()=>{const id=b.dataset.prev,g=geom(id);let c;
+  if(id==='boomerang'){const f=grab(720,720,0,3);applyFilter(f.getContext('2d'),720,720,S.filter);c=mk(720,720);drawBoom(c.getContext('2d'),f,boomLayer())}
+  else c=compose(id,g.cells.map((_,i)=>grab(g.cw,g.ch,i,0)),S.filter);
+  showView(`<img src="${c.toDataURL('image/jpeg',.85)}" alt="">`,[['Zapri',()=>closeView()]])});
+function showView(html,btns){$('#viewMedia').innerHTML=html;const r=$('#viewBtns');r.innerHTML='';btns.forEach(([t,fn,cls])=>{const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=fn;r.append(b)});$('#mView').classList.add('on')}
+function closeView(){$('#mView').classList.remove('on');$('#viewMedia').querySelectorAll('[src^="blob:"]').forEach(e=>URL.revokeObjectURL(e.src));$('#viewMedia').innerHTML=''}
+function openSettings(){S.seenAdmin=true;saveS();fillSettings();$('#mSettings').classList.add('on')}
+$('#setClose').onclick=()=>{$('#mSettings').classList.remove('on');applyS();go('attract')};
+$('#fsBtn').onclick=()=>{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f)try{const p=f.call(d);if(p&&p.catch)p.catch(()=>toast('Uporabi »Dodaj na začetni zaslon«'))}catch(e){toast('Uporabi »Dodaj na začetni zaslon«')}else toast('Na iPadu uporabi Deli → Dodaj na začetni zaslon')};
+$('#resetAll').onclick=()=>{if(!confirm('Ponastavim vse nastavitve? Galerija in logotipi ostanejo.'))return;const c=S.count;S=load();Object.assign(S,JSON.parse(JSON.stringify(DEF)),{count:c,seenAdmin:true});saveS();fillSettings();applyS();startCam()};
+function applyS(){applyPreview();document.title=S.title?S.title+' · BoothIQ':'BoothIQ';if(S.wake)wake();else if(wl){wl.release().catch(()=>{});wl=null}refreshAttract()}
+
+/* ---------- GALERIJA ---------- */
+let expCache=[],expCursor=0;const BATCH=25;
+async function galInfo(){if(!db){$('#galInfo').textContent='Galerija ni na voljo (zasebni način?)';$('#expNew').disabled=$('#expAll').disabled=true;return}
+  try{expCache=(await dbAll('shots')).sort((a,b)=>a.ts-b.ts);const n=expCache.length,p=expCache.filter(i=>!i.exported).length;
+    $('#galInfo').innerHTML=`${n} ${word(n)} na iPadu<small>sej skupaj: ${S.count}</small>`;
+    $('#expInfo').innerHTML=p?`<b style="color:#ffd38a">${p} ${word(p)} še ni na kartici</b>`:'Vse je že na kartici ✓';
+    $('#expNew').disabled=!p;$('#expNew').textContent=p>BATCH?`Izvozi ${BATCH} od ${p}`:'Izvozi nove';
+    if(expCursor>=n)expCursor=0;$('#expAll').disabled=!n;$('#expAll').textContent=n>BATCH?`Izvozi ${expCursor+1}–${Math.min(n,expCursor+BATCH)}`:'Izvozi vse';
+    $('#expAllInfo').textContent=n>BATCH?`po ${BATCH} naenkrat · ${n} skupaj`:''}catch(e){}}
+async function markExported(items){for(const it of items){if(it.exported)continue;it.exported=true;try{await dbPut('shots',it)}catch(e){}}}
+async function exportItems(items,onDone){if(!items.length)return;
+  /* datoteke sestavimo sinhrono, da Safari ohrani dovoljenje za meni Deli */
+  const files=items.map(it=>new File([it.blob],fname(it.blob,it.id),{type:it.blob.type}));
+  const r=await shareFiles(files);if(r==='cancel'){toast('Izvoz preklican – nič ni označeno');return}
+  await markExported(items);onDone&&onDone();toast(`${items.length} ${word(items.length)} izvoženih`);galInfo()}
+let galItems=[];
+async function openGallery(){if(!db)return toast('Galerija ni na voljo');galItems=(await dbAll('shots')).sort((a,b)=>b.ts-a.ts);const grid=$('#gGrid');
+  grid.querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));grid.innerHTML='';$('#galTitle').textContent=`Galerija · ${galItems.length}`;
+  if(!galItems.length)grid.innerHTML='<p style="color:var(--mute);grid-column:1/-1;text-align:center;margin-top:40px">Še ni fotografij.</p>';
+  galItems.forEach(it=>{const b=document.createElement('button');b.className='gi';const im=new Image();im.src=URL.createObjectURL(it.thumb||it.blob);b.append(im);
+    if(it.type==='video'){const sp=document.createElement('span');sp.textContent='▶ video';b.append(sp)}b.onclick=()=>viewItem(it);grid.append(b)});
+  $('#mGallery').classList.add('on')}
+function viewItem(it){const url=URL.createObjectURL(it.blob),vid=it.type==='video';
+  const btns=[['Deli',()=>shareBlob(it.blob,fname(it.blob,it.id)),'btn-acc']];
+  if(!vid&&S.print)btns.push(['Natisni',()=>printUrl(url,it.landscape)]);
+  btns.push(['Izbriši',async()=>{if(!confirm('Izbrišem to fotografijo?'))return;await dbDel('shots',it.id);closeView();openGallery()},'danger'],['Zapri',()=>closeView(),'ghost']);
+  showView(vid?`<video src="${url}" autoplay loop muted playsinline></video>`:`<img src="${url}" alt="">`,btns)}
+$('#galOpen').onclick=openGallery;
+$('#galBack').onclick=()=>{$('#mGallery').classList.remove('on');galInfo()};
+$('#expNew').onclick=()=>exportItems(expCache.filter(i=>!i.exported).slice(0,BATCH));
+$('#expAll').onclick=()=>{const part=expCache.slice(expCursor,expCursor+BATCH);exportItems(part,()=>{expCursor+=part.length})};
+$('#galClear').onclick=async()=>{const p=expCache.filter(i=>!i.exported).length;
+  if(!confirm((p?`POZOR: ${p} ${word(p)} še ni izvoženih na kartico!\n\n`:'')+'Izbrišem VSE fotografije z iPada? Tega ni mogoče razveljaviti.'))return;await dbClear('shots');S.count=0;saveS();galInfo();toast('Galerija izpraznjena')};
+
+/* ---------- iPad: kiosk zaščite ---------- */
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(!e.target.closest('.scroll'))e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wl=null;wake();setTimeout(()=>{if(!liveTrack())startCam();else{$('#video').play().catch(()=>{});$('#bgVideo').play().catch(()=>{})}},400)}});
+function makeIcon(){const c=mk(180,180),x=c.getContext('2d'),g=x.createLinearGradient(0,0,180,180);g.addColorStop(0,'#1b2a44');g.addColorStop(1,'#0b111a');x.fillStyle=g;x.fillRect(0,0,180,180);
+  x.strokeStyle='#65dfc4';x.lineWidth=9;x.lineJoin='round';x.beginPath();x.moveTo(36,64);x.lineTo(62,64);x.lineTo(74,46);x.lineTo(106,46);x.lineTo(118,64);x.lineTo(144,64);x.lineTo(144,134);x.lineTo(36,134);x.closePath();x.stroke();
+  x.beginPath();x.arc(90,98,22,0,7);x.stroke();const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL('image/png');document.head.append(l)}
+
+/* ---------- ZAGON ---------- */
+(async()=>{try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}try{await openDB()}catch(e){db=null}await loadAssets();applyS();makeIcon();startCam()})();
+</script>
+</body>
+</html>
