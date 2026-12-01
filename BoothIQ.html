@@ -232,7 +232,7 @@ ol.help{margin:0;padding-left:22px;color:#cfd9e6;font-size:15px}ol.help li{margi
 
 <!-- NASTAVITVE -->
 <div class="modal" id="mSettings"><div class="sheet">
-  <header class="bar"><div></div><h2>Booth<em>IQ</em> · Nastavitve <small style="font-size:13px;color:var(--mute);font-weight:600">verzija 3.0</small></h2><div><button class="btn-acc" id="setClose">Zapri ✓</button></div></header>
+  <header class="bar"><div></div><h2>Booth<em>IQ</em> · Nastavitve <small style="font-size:13px;color:var(--mute);font-weight:600">verzija 3.1</small></h2><div><button class="btn-acc" id="setClose">Zapri ✓</button></div></header>
   <div class="sheet-body scroll">
     <section class="sec"><h3>Dogodek</h3>
       <label class="f"><span>Naslov</span><input type="text" data-k="title" maxlength="60"></label>
@@ -281,7 +281,8 @@ ol.help{margin:0;padding-left:22px;color:#cfd9e6;font-size:15px}ol.help li{margi
     <section class="sec"><h3>Kamera</h3>
       <label class="f"><span>Samodejno uporabi zunanjo kamero<small>npr. Sony α7R V preko USB-C (USB Streaming)</small></span><input type="checkbox" data-k="preferExternal"></label>
       <label class="f"><span>Kamera</span><select id="camSel"></select></label>
-      <div class="f"><span>Ločljivost</span><span id="camRes" style="color:var(--mute)">–</span></div>
+      <div class="f"><span>Ločljivost</span><span id="camRes" style="color:var(--mute);text-align:right;font-size:15px">–</span></div>
+      <div class="f"><span>Testni posnetek<small>preveri zajem polne ločljivosti</small></span><button class="sm" id="camTest">Posnemi</button></div>
       <div class="f"><span>Ponovno zaženi kamero</span><button class="sm" id="camRestart">Zaženi</button></div>
     </section>
 
@@ -475,7 +476,8 @@ async function listCams(){const sel=$('#camSel');let devs=[];try{devs=(await nav
   sel.value=S.deviceId||(S.facing==='environment'?'env':'')}
 $('#camSel').onchange=e=>{const v=e.target.value;if(v===''){S.deviceId='';S.facing='user'}else if(v==='env'){S.deviceId='';S.facing='environment'}else S.deviceId=v;saveS();startCam()};
 $('#camRestart').onclick=()=>startCam();
-function camInfo(){const v=$('#video');$('#camRes').textContent=(v.videoWidth?'video '+v.videoWidth+' × '+v.videoHeight:'–')+(lastPhoto?' · foto '+lastPhoto:'')+(camLabel?' · '+camLabel:'')}
+$('#camTest').onclick=async()=>{const b=$('#camTest');b.disabled=true;b.textContent='…';photoFail=0;try{const c=await capture(1200,900,0);showView(`<img src="${c.toDataURL('image/jpeg',.85)}" alt="">`,[['Zapri',()=>closeView(),'ghost']])}finally{b.disabled=false;b.textContent='Posnemi';camInfo()}};
+function camInfo(){const v=$('#video');$('#camRes').textContent=(v.videoWidth?'video '+v.videoWidth+' × '+v.videoHeight:'–')+(lastPhoto?' · foto '+lastPhoto:(S.hiRes&&canPhoto?(photoErr?' · foto NAPAKA: '+photoErr:' · foto: naredi testni posnetek'):''))+(camLabel?' · '+camLabel:'')}
 $('#video').addEventListener('loadedmetadata',camInfo);
 let devT;if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{clearTimeout(devT);devT=setTimeout(()=>{listCams();if(!busy&&screen!=='review')startCam()},900)});
 
@@ -486,15 +488,24 @@ function demo(x,w,h,hi,ph){const hu=[190,280,160,30][hi%4],g=x.createLinearGradi
   x.lineWidth=r*.09;x.strokeStyle='#2a2a2a';x.beginPath();x.arc(cx,cy+r*.05,r*.5,.2*Math.PI,.8*Math.PI);x.stroke();
   x.fillStyle='rgba(255,255,255,.9)';x.font=`700 ${Math.round(h*.07)}px system-ui,sans-serif`;x.textAlign='center';x.fillText('DEMO '+(hi+1),w/2,h*.9)}
 /* polna ločljivost: ImageCapture.takePhoto (iPadOS 18.4+), sicer slika iz videa */
-let lastPhoto='',photoFail=0;const canPhoto=typeof ImageCapture!=='undefined'&&!!(window.ImageCapture&&ImageCapture.prototype.takePhoto);
+let lastPhoto='',photoErr='',photoFail=0;const canPhoto=typeof ImageCapture!=='undefined'&&!!(window.ImageCapture&&ImageCapture.prototype.takePhoto);
+/* poravnava fotografije z videom: preizkusi 8 rotacij/zrcaljenj in izbere tisto, ki je najbolj podobna trenutni sliki iz videa */
+function tinyGray(src,sx,sy,sw,sh,tf){const N=40,c=mk(N,N),x=c.getContext('2d');x.translate(N/2,N/2);if(tf){x.rotate(tf.r*Math.PI/2);if(tf.f)x.scale(-1,1)}x.drawImage(src,sx,sy,sw,sh,-N/2,-N/2,N,N);
+  const d=x.getImageData(0,0,N,N).data,g=new Float32Array(N*N);let m=0;for(let i=0;i<g.length;i++){g[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;m+=g[i]}m/=g.length;let v=0;for(let i=0;i<g.length;i++){g[i]-=m;v+=g[i]*g[i]}v=Math.sqrt(v)||1;for(let i=0;i<g.length;i++)g[i]/=v;return g}
+function bestOrient(bmp,v){if(!v.videoWidth)return{r:0,f:0};const vs=Math.min(v.videoWidth,v.videoHeight),ref=tinyGray(v,(v.videoWidth-vs)/2,(v.videoHeight-vs)/2,vs,vs);
+  const ps=Math.min(bmp.width,bmp.height);let best={r:0,f:0},bs=-2;
+  for(let r=0;r<4;r++)for(let f=0;f<2;f++){const g=tinyGray(bmp,(bmp.width-ps)/2,(bmp.height-ps)/2,ps,ps,{r,f});let sc=0;for(let i=0;i<g.length;i++)sc+=g[i]*ref[i];if(sc>bs){bs=sc;best={r,f}}}
+  return best}
 async function capture(w,h,hi){const tr=stream&&stream.getVideoTracks()[0];
-  if(S.hiRes&&canPhoto&&photoFail<2&&tr&&tr.readyState==='live'){try{const ic=new ImageCapture(tr);
-    const blob=await Promise.race([ic.takePhoto(),wait(4000).then(()=>{throw new Error('timeout')})]);
-    const bmp=await createImageBitmap(blob),v=$('#video');v.play().catch(()=>{});
-    if(v.videoWidth&&(v.videoWidth>=v.videoHeight)!==(bmp.width>=bmp.height)){bmp.close&&bmp.close();throw new Error('orientacija')}
-    const c=mk(w,h),x=c.getContext('2d'),ar=w/h;let sw=bmp.width,sh=sw/ar;if(sh>bmp.height){sh=bmp.height;sw=sh*ar}
-    if(S.mirrorOutput){x.translate(w,0);x.scale(-1,1)}x.imageSmoothingQuality='high';x.drawImage(bmp,(bmp.width-sw)/2,(bmp.height-sh)/2,sw,sh,0,0,w,h);
-    lastPhoto=bmp.width+' × '+bmp.height;bmp.close&&bmp.close();photoFail=0;return c}catch(e){console.warn('takePhoto',e);photoFail++;$('#video').play().catch(()=>{})}}
+  if(S.hiRes&&canPhoto&&photoFail<3&&tr&&tr.readyState==='live'){try{const ic=new ImageCapture(tr),v=$('#video');
+    const blob=await Promise.race([ic.takePhoto(),wait(5000).then(()=>{throw new Error('ni odziva')})]);
+    const bmp=await createImageBitmap(blob);v.play().catch(()=>{});
+    const o=bestOrient(bmp,v),rot=o.r%2===1,pw=rot?bmp.height:bmp.width,ph=rot?bmp.width:bmp.height;
+    const c=mk(w,h),x=c.getContext('2d'),ar=w/h;let sw=pw,sh=sw/ar;if(sh>ph){sh=ph;sw=sh*ar}const sc=w/sw;
+    x.imageSmoothingQuality='high';x.translate(w/2,h/2);if(S.mirrorOutput)x.scale(-1,1);x.scale(sc,sc);x.rotate(o.r*Math.PI/2);if(o.f)x.scale(-1,1);
+    x.drawImage(bmp,-bmp.width/2,-bmp.height/2);
+    lastPhoto=pw+' × '+ph;photoErr='';bmp.close&&bmp.close();photoFail=0;return c}
+  catch(e){console.warn('takePhoto',e);photoFail++;photoErr=(e&&(e.name+': '+e.message))||'napaka';$('#video').play().catch(()=>{})}}
   return grab(w,h,hi,0)}
 function grab(w,h,hi=0,ph=0){const c=mk(w,h),x=c.getContext('2d'),v=$('#video'),vw=v.videoWidth,vh=v.videoHeight;
   if(liveTrack()&&vw){const ar=w/h;let sw=vw,sh=vw/ar;if(sh>vh){sh=vh;sw=vh*ar}
