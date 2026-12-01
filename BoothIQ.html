@@ -363,7 +363,7 @@ ol.help{margin:0;padding-left:22px;color:#cfd9e6;font-size:15px}ol.help li{margi
 
 <script>
 'use strict';
-const APP_VER='3.3';
+const APP_VER='3.4';
 const $=s=>document.querySelector(s);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -478,8 +478,8 @@ async function listCams(){const sel=$('#camSel');let devs=[];try{devs=(await nav
   sel.value=S.deviceId||(S.facing==='environment'?'env':'')}
 $('#camSel').onchange=e=>{const v=e.target.value;if(v===''){S.deviceId='';S.facing='user'}else if(v==='env'){S.deviceId='';S.facing='environment'}else S.deviceId=v;saveS();startCam()};
 $('#camRestart').onclick=()=>startCam();
-$('#camTest').onclick=async()=>{const b=$('#camTest');b.disabled=true;b.textContent='…';photoFail=0;try{const c=await capture(1200,900,0);showView(`<img src="${c.toDataURL('image/jpeg',.85)}" alt="">`,[['Zapri',()=>closeView(),'ghost']])}finally{b.disabled=false;b.textContent='Posnemi';camInfo()}};
-function camInfo(){const v=$('#video');$('#camRes').textContent=(v.videoWidth?'video '+v.videoWidth+' × '+v.videoHeight:'–')+capsTxt+(lastPhoto?' · foto '+lastPhoto:(S.hiRes&&canPhoto?(photoErr?' · foto NAPAKA: '+photoErr:' · foto: naredi testni posnetek'):''))+(camLabel?' · '+camLabel:'')}
+$('#camTest').onclick=async()=>{const b=$('#camTest');b.disabled=true;b.textContent='…';photoFail=0;try{await boostCam(true);await wait(400);const c=await capture(1200,900,0);boostCam(false);showView(`<img src="${c.toDataURL('image/jpeg',.85)}" alt="">`,[['Zapri',()=>closeView(),'ghost']])}finally{b.disabled=false;b.textContent='Posnemi';camInfo()}};
+function camInfo(){const v=$('#video');$('#camRes').textContent=(v.videoWidth?'video '+v.videoWidth+' × '+v.videoHeight:'–')+boostTxt+capsTxt+(lastPhoto?' · foto '+lastPhoto:(S.hiRes&&canPhoto?(photoErr?' · foto NAPAKA: '+photoErr:' · foto: naredi testni posnetek'):''))+(camLabel?' · '+camLabel:'')}
 $('#video').addEventListener('loadedmetadata',camInfo);
 let devT;if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{clearTimeout(devT);devT=setTimeout(()=>{listCams();if(!busy&&screen!=='review')startCam()},900)});
 
@@ -515,7 +515,15 @@ async function capture(w,h,hi){const tr=stream&&stream.getVideoTracks()[0];
     x.drawImage(bmp,-bmp.width/2,-bmp.height/2);
     lastPhoto=pw+' × '+ph;photoErr='';bmp.close&&bmp.close();photoFail=0;return c}
   catch(e){console.warn('takePhoto',e);photoFail++;photoErr=(e&&(e.name+': '+e.message))||'napaka';$('#video').play().catch(()=>{})}}
-  return grab(w,h,hi,0)}
+  const v=$('#video');if(v.videoWidth&&liveTrack())lastPhoto='iz videa '+v.videoWidth+' × '+v.videoHeight;return grab(w,h,hi,0)}
+/* foto način: med fotografiranjem kamera preklopi na največjo ločljivost, nato nazaj na hiter predogled */
+let boosted=false,boostTxt='';
+async function boostCam(on){const tr=stream&&stream.getVideoTracks()[0];if(!tr||!tr.applyConstraints||tr.readyState!=='live')return;
+  try{if(on){if(!S.hiRes)return;const c=tr.getCapabilities?tr.getCapabilities():{},w=c.width&&c.width.max,h=c.height&&c.height.max;if(!w||!h)return;
+      const big=Math.max(w,h),small=Math.min(w,h),v=$('#video'),port=v.videoHeight>v.videoWidth;
+      await tr.applyConstraints({width:{ideal:port?small:big},height:{ideal:port?big:small}});boosted=true;await wait(250);
+      boostTxt=' · foto način '+v.videoWidth+' × '+v.videoHeight+' (max '+w+' × '+h+')'}
+    else if(boosted){boosted=false;await tr.applyConstraints({width:{ideal:1920},height:{ideal:1440}})}}catch(e){boostTxt=' · foto način NAPAKA: '+e.name}}
 function grab(w,h,hi=0,ph=0){const c=mk(w,h),x=c.getContext('2d'),v=$('#video'),vw=v.videoWidth,vh=v.videoHeight;
   if(liveTrack()&&vw){const ar=w/h;let sw=vw,sh=vw/ar;if(sh>vh){sh=vh;sw=vh*ar}
     if(S.mirrorOutput){x.translate(w,0);x.scale(-1,1)}x.drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h)}
@@ -637,10 +645,11 @@ function buildTray(n){const t=$('#tray');t.innerHTML='';for(let i=0;i<n;i++){con
 function fillTray(i,cell){const s=$('#tray').children[i];if(!s)return;const c=scaleTo(cell,200);c.style.filter=cssOf(filter);s.append(c);s.classList.add('done')}
 $('#go').onclick=async()=>{if(busy)return;unlock();busy=true;const tok=++run;$('#shoot').classList.add('busy');$('#shootBack').textContent='✕ Prekliči';clearTimeout(idleT);
   try{cur==='boomerang'?await doBoom(tok):await doPhotos(tok)}catch(e){console.error(e);toast('Napaka: '+(e.message||e))}
-  finally{if(tok===run){busy=false;$('#shoot').classList.remove('busy');$('#shootBack').textContent='‹ Nazaj';showMsg('')}}};
-async function doPhotos(tok){const L=LAYOUTS[cur],g=geom(cur),cells=[];buildTray(L.shots);
+  finally{boostCam(false);if(tok===run){busy=false;$('#shoot').classList.remove('busy');$('#shootBack').textContent='‹ Nazaj';showMsg('')}}};
+async function doPhotos(tok){const L=LAYOUTS[cur],g=geom(cur),cells=[];buildTray(L.shots);const boost=boostCam(true);
   for(let i=0;i<L.shots;i++){$('#shotPill').textContent=`${i+1} / ${L.shots}`;
     if(!await countdown(i?S.between:S.countdown,tok))return;
+    if(i===0)await Promise.race([boost,wait(1500)]);
     flash();const k=OK(),c=await capture(g.cw*k,g.ch*k,i);if(tok!==run)return;cells.push(c);fillTray(i,c);await wait(i<L.shots-1?800:500);if(tok!==run)return}
   showMsg('Pripravljam …');await wait(40);if(tok!==run)return;
   session={id:Date.now(),layout:cur,cells,filter,type:'image',saved:false};await renderSession(session);if(tok!==run)return;showMsg('');openReview()}
