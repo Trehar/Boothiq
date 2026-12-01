@@ -82,6 +82,7 @@ button:disabled{opacity:.35;pointer-events:none}
 #shoot.busy .slot{height:72px}
 #frame{position:relative;border-radius:26px;overflow:hidden;background:#1a2535;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 #video{width:100%;height:100%;object-fit:cover;display:block}
+#ovPrev{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #cd{position:absolute;inset:0;display:none;place-items:center;background:rgba(0,0,0,.1)}
 #cd.on{display:grid}
 #cd svg{position:absolute;width:min(46%,300px);aspect-ratio:1;transform:rotate(-90deg);filter:drop-shadow(0 4px 20px rgba(0,0,0,.5))}
@@ -204,6 +205,7 @@ ol.help{margin:0;padding-left:22px;color:#cfd9e6;font-size:15px}ol.help li{margi
       <video id="video" muted playsinline autoplay></video>
       <div id="cd"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="54"/><circle id="cdRing" cx="60" cy="60" r="54"/></svg><span id="cdNum"></span></div>
       <div id="msg"></div>
+      <canvas id="ovPrev"></canvas>
       <div id="camWarn2" hidden>Demo način – kamera ni aktivna</div>
     </div>
   </div>
@@ -255,7 +257,8 @@ ol.help{margin:0;padding-left:22px;color:#cfd9e6;font-size:15px}ol.help li{margi
       <p class="note">Naložen PNG ima prednost pred vgrajeno temo. Logo in besedilo se izrišeta čez okvir – če ima tvoj PNG že svoj napis, izklopi »Logo in besedilo na fotografiji«. Okvir oblikuj npr. v Canvi kot PNG s prozornimi okni za fotografije. »Vodilo« ti da predlogo s točnimi mesti fotografij.</p>
       <div class="f"><span>Foto trak<small>600 × 1800 px (en trak)</small></span><div class="asset" data-asset="ov_strip"><button class="sm" data-guide="strip">Vodilo</button></div></div>
       <div class="f"><span>Mreža 2×2<small>1200 × 1800 px</small></span><div class="asset" data-asset="ov_grid"><button class="sm" data-guide="grid">Vodilo</button></div></div>
-      <div class="f"><span>Ena fotografija<small>1800 × 1200 px</small></span><div class="asset" data-asset="ov_single"><button class="sm" data-guide="single">Vodilo</button></div></div>
+      <div class="f"><span>Ena fotografija<small>1800 × 1200 px (ali 3600 × 2400)</small></span><div class="asset" data-asset="ov_single"><button class="sm" data-guide="single">Vodilo</button></div></div>
+      <label class="f"><span>Ena fotografija čez cel list<small>za okvirje z lastnim napisom – fotografija zapolni ves list 15×10 pod okvirjem, spodnji napis aplikacije se ne izpiše</small></span><input type="checkbox" data-k="fullBleed"></label>
       <div class="f"><span>Boomerang<small>1080 × 1080 px</small></span><div class="asset" data-asset="ov_boomerang"><button class="sm" data-guide="boomerang">Vodilo</button></div></div>
     </section>
 
@@ -363,7 +366,7 @@ ol.help{margin:0;padding-left:22px;color:#cfd9e6;font-size:15px}ol.help li{margi
 
 <script>
 'use strict';
-const APP_VER='3.4';
+const APP_VER='3.5';
 const $=s=>document.querySelector(s);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -372,7 +375,7 @@ const toBlob=(c,t='image/jpeg',q=.93)=>new Promise(r=>c.toBlob(r,t,q));
 /* ---------- NASTAVITVE ---------- */
 const DEF={theme:'xmas',title:'Vesel božič',subtitle:'',showDate:true,font:'serif',bg:'#f6efe2',fg:'#8e1b22',branding:true,
   layouts:{strip:true,grid:true,single:true,boomerang:true},filter:'none',allowFilter:true,propsOn:true,mailSubject:'Tvoja fotografija – {dogodek}',mailBody:'',countdown:5,between:3,
-  sound:true,hiRes:true,preferExternal:true,mirrorPreview:true,mirrorOutput:true,deviceId:'',facing:'user',autoReturn:60,pin:'',wake:true,print:true,showRecent:true,count:0,seenAdmin:false};
+  sound:true,hiRes:true,fullBleed:false,preferExternal:true,mirrorPreview:true,mirrorOutput:true,deviceId:'',facing:'user',autoReturn:60,pin:'',wake:true,print:true,showRecent:true,count:0,seenAdmin:false};
 const THEME_PRESET={xmas:{theme:'xmas',bg:'#f6efe2',fg:'#8e1b22',font:'serif'},candy:{theme:'candy',bg:'#fff8f0',fg:'#c8102e',font:'sans'},snow:{theme:'snow',bg:'#ffffff',fg:'#1f5fa8',font:'avenir'},none:{theme:'none'}};
 let S=load();
 function load(){let s={};try{s=JSON.parse(localStorage.getItem('boothiq.v2')||'{}')}catch(e){}
@@ -396,7 +399,7 @@ const LAYOUTS={
 function geom(id){switch(id){
   case 'strip':return{W:600,H:1800,cw:540,ch:360,cells:[0,1,2,3].map(i=>({x:30,y:30+i*378})),footer:{x:30,y:1536,w:540,h:234}};
   case 'grid':return{W:1200,H:1800,cw:535,ch:669,cells:[0,1,2,3].map(i=>({x:50+(i%2)*565,y:50+Math.floor(i/2)*699})),footer:{x:50,y:1440,w:1100,h:320}};
-  case 'single':return{W:1800,H:1200,cw:1720,ch:968,cells:[{x:40,y:40}],footer:{x:40,y:1022,w:1720,h:158}};
+  case 'single':return S.fullBleed?{W:1800,H:1200,cw:1800,ch:1200,cells:[{x:0,y:0}],footer:null}:{W:1800,H:1200,cw:1720,ch:968,cells:[{x:40,y:40}],footer:{x:40,y:1022,w:1720,h:158}};
   default:return{W:720,H:720,cw:720,ch:720,cells:[{x:0,y:0}],footer:null};}}
 const DIAG={strip:'<div class="d-strip"><div><i></i><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i></div></div>',
   grid:'<div class="d-grid"><i></i><i></i><i></i><i></i></div>',single:'<div class="d-single"><i></i></div>',boomerang:'<span class="d-boom">∞</span>'};
@@ -622,7 +625,11 @@ function renderCards(){const box=$('#cards');box.innerHTML='';enabled().forEach(
 /* ---------- FOTOGRAFIRANJE ---------- */
 let cur='strip',run=0,busy=false,filter='none',session=null;
 function fitFrame(){const st=$('#stage').getBoundingClientRect(),g=geom(cur),ar=g.cw/g.ch,busy2=$('#shoot').classList.contains('busy'),m=busy2?12:20;let w=st.width-m*2,h=w/ar;if(h>st.height-m){h=st.height-m;w=h*ar}
-  const f=$('#frame');f.style.width=Math.max(50,w)+'px';f.style.height=Math.max(50,h)+'px'}
+  const f=$('#frame');f.style.width=Math.max(50,w)+'px';f.style.height=Math.max(50,h)+'px';drawOvPrev(ovIdx)}
+/* okvir v živem predogledu: prikaže del okvirja nad trenutno fotografijo */
+let ovIdx=0;function drawOvPrev(i){ovIdx=i||0;const c=$('#ovPrev'),o=ov(cur),g=geom(cur),p=g.cells[ovIdx]||g.cells[0],f=$('#frame');
+  if(!o||!p){c.hidden=true;return}c.hidden=false;const d=Math.min(2,devicePixelRatio||1),W=Math.round(f.clientWidth*d),H=Math.round(f.clientHeight*d);if(!W||!H)return;
+  c.width=W;c.height=H;const x=c.getContext('2d'),kx=o.naturalWidth/g.W,ky=o.naturalHeight/g.H;x.clearRect(0,0,W,H);x.drawImage(o,p.x*kx,p.y*ky,g.cw*kx,g.ch*ky,0,0,W,H)}
 addEventListener('resize',()=>{if(screen==='shoot')fitFrame()});
 function renderChips(sel,onPick){const box=$(sel);box.innerHTML='';box.hidden=!S.allowFilter;
   Object.entries(FILTERS).forEach(([k,f])=>{const b=document.createElement('button');b.className='chip'+(k===filter?' on':'');b.textContent=f.n;
@@ -632,7 +639,7 @@ if(window.ResizeObserver)new ResizeObserver(()=>{if(screen==='shoot')fitFrame()}
 function openShoot(){const L=LAYOUTS[cur],g=geom(cur);run++;busy=false;filter=S.allowFilter?(filter&&session?filter:S.filter):S.filter;if(!FILTERS[filter])filter='none';
   $('#shoot').style.setProperty('--ar',g.cw/g.ch);$('#shoot').classList.remove('busy');$('#shootTitle').textContent=L.name;
   $('#shotPill').textContent=L.shots?`${L.shots} ${word(L.shots)}`:'video';renderChips('#filters',applyPreview);applyPreview();
-  $('#cd').classList.remove('on');showMsg('');$('#tray').innerHTML='';$('#shootBack').textContent='‹ Nazaj';go('shoot')}
+  $('#cd').classList.remove('on');showMsg('');$('#tray').innerHTML='';$('#shootBack').textContent='‹ Nazaj';ovIdx=0;go('shoot')}
 $('#shootBack').onclick=()=>{if(busy){run++;busy=false;$('#shoot').classList.remove('busy');$('#cd').classList.remove('on');showMsg('');$('#shootBack').textContent='‹ Nazaj';$('#shotPill').textContent='Preklicano';return}
   enabled().length>1?(renderCards(),go('choose')):go('attract')};
 const CIRC=339.29;
@@ -647,7 +654,7 @@ $('#go').onclick=async()=>{if(busy)return;unlock();busy=true;const tok=++run;$('
   try{cur==='boomerang'?await doBoom(tok):await doPhotos(tok)}catch(e){console.error(e);toast('Napaka: '+(e.message||e))}
   finally{boostCam(false);if(tok===run){busy=false;$('#shoot').classList.remove('busy');$('#shootBack').textContent='‹ Nazaj';showMsg('')}}};
 async function doPhotos(tok){const L=LAYOUTS[cur],g=geom(cur),cells=[];buildTray(L.shots);const boost=boostCam(true);
-  for(let i=0;i<L.shots;i++){$('#shotPill').textContent=`${i+1} / ${L.shots}`;
+  for(let i=0;i<L.shots;i++){$('#shotPill').textContent=`${i+1} / ${L.shots}`;drawOvPrev(i);
     if(!await countdown(i?S.between:S.countdown,tok))return;
     if(i===0)await Promise.race([boost,wait(1500)]);
     flash();const k=OK(),c=await capture(g.cw*k,g.ch*k,i);if(tok!==run)return;cells.push(c);fillTray(i,c);await wait(i<L.shots-1?800:500);if(tok!==run)return}
@@ -814,7 +821,7 @@ document.querySelectorAll('[data-k]').forEach(el=>{const ev=el.type==='checkbox'
 function renderAssets(){document.querySelectorAll('.asset').forEach(box=>{const k=box.dataset.asset;box.querySelectorAll('.dyn').forEach(n=>n.remove());
   const img=new Image();img.className='dyn';img.hidden=!A[k+'Url'];if(A[k+'Url'])img.src=A[k+'Url'];
   const inp=document.createElement('input');inp.type='file';inp.accept='image/png,image/jpeg,image/*';inp.hidden=true;inp.className='dyn';
-  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{await setAsset(k,f);toast('Naloženo');renderAssets();refreshAttract()}catch(e){toast('Slike ni mogoče prebrati')}};
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{await setAsset(k,f);if(k==='ov_single'&&!S.fullBleed){S.fullBleed=true;saveS();fillSettings();toast('Naloženo · fotografija zdaj zapolni cel list pod okvirjem')}else toast('Naloženo');renderAssets();refreshAttract()}catch(e){toast('Slike ni mogoče prebrati')}};
   const up=document.createElement('button');up.className='sm dyn';up.textContent=A[k]?'Zamenjaj':'Naloži';up.onclick=()=>inp.click();
   const rm=document.createElement('button');rm.className='sm danger dyn';rm.textContent='✕';rm.hidden=!A[k];rm.onclick=async()=>{await setAsset(k,null);renderAssets();refreshAttract()};
   box.prepend(img);box.append(inp,up,rm)})}
