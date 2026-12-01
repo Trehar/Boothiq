@@ -232,7 +232,7 @@ ol.help{margin:0;padding-left:22px;color:#cfd9e6;font-size:15px}ol.help li{margi
 
 <!-- NASTAVITVE -->
 <div class="modal" id="mSettings"><div class="sheet">
-  <header class="bar"><div></div><h2>Booth<em>IQ</em> · Nastavitve <small style="font-size:13px;color:var(--mute);font-weight:600">verzija 2.8</small></h2><div><button class="btn-acc" id="setClose">Zapri ✓</button></div></header>
+  <header class="bar"><div></div><h2>Booth<em>IQ</em> · Nastavitve <small style="font-size:13px;color:var(--mute);font-weight:600">verzija 3.0</small></h2><div><button class="btn-acc" id="setClose">Zapri ✓</button></div></header>
   <div class="sheet-body scroll">
     <section class="sec"><h3>Dogodek</h3>
       <label class="f"><span>Naslov</span><input type="text" data-k="title" maxlength="60"></label>
@@ -272,6 +272,7 @@ ol.help{margin:0;padding-left:22px;color:#cfd9e6;font-size:15px}ol.help li{margi
     <section class="sec"><h3>Fotografiranje</h3>
       <label class="f"><span>Odštevanje pred prvo</span><select data-k="countdown" data-num><option>3</option><option>5</option><option>7</option><option>10</option></select></label>
       <label class="f"><span>Odštevanje med fotografijami</span><select data-k="between" data-num><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label class="f"><span>Polna ločljivost kamere<small id="hiResNote">fotografije s polnim senzorjem (npr. 12 MP), končna slika 2400 × 3600</small></span><input type="checkbox" data-k="hiRes"></label>
       <label class="f"><span>Zvočni signali</span><input type="checkbox" data-k="sound"></label>
       <label class="f"><span>Zrcali predogled<small>kot ogledalo – naravno za goste</small></span><input type="checkbox" data-k="mirrorPreview"></label>
       <label class="f"><span>Zrcali končno fotografijo<small>izklopi, če mora biti napis v ozadju berljiv</small></span><input type="checkbox" data-k="mirrorOutput"></label>
@@ -282,6 +283,12 @@ ol.help{margin:0;padding-left:22px;color:#cfd9e6;font-size:15px}ol.help li{margi
       <label class="f"><span>Kamera</span><select id="camSel"></select></label>
       <div class="f"><span>Ločljivost</span><span id="camRes" style="color:var(--mute)">–</span></div>
       <div class="f"><span>Ponovno zaženi kamero</span><button class="sm" id="camRestart">Zaženi</button></div>
+    </section>
+
+    <section class="sec"><h3>Deljenje / e-pošta</h3>
+      <p class="note">Uporabi se pri gumbu »Deli / Shrani« (npr. v aplikaciji Mail). Oznaki <b>{dogodek}</b> in <b>{datum}</b> se samodejno zamenjata. Pri izvozu na kartico se ne uporabita.</p>
+      <label class="f"><span>Zadeva e-pošte</span><input type="text" data-k="mailSubject" maxlength="120"></label>
+      <label class="f"><span>Besedilo sporočila<small>neobvezno – pusti prazno, če ne želiš besedila</small></span><input type="text" data-k="mailBody" maxlength="300" placeholder="npr. Hvala, da ste bili z nami na {dogodek}!"></label>
     </section>
 
     <section class="sec"><h3>Kiosk</h3>
@@ -361,8 +368,8 @@ const toBlob=(c,t='image/jpeg',q=.93)=>new Promise(r=>c.toBlob(r,t,q));
 
 /* ---------- NASTAVITVE ---------- */
 const DEF={theme:'xmas',title:'Vesel božič',subtitle:'',showDate:true,font:'serif',bg:'#f6efe2',fg:'#8e1b22',branding:true,
-  layouts:{strip:true,grid:true,single:true,boomerang:true},filter:'none',allowFilter:true,propsOn:true,countdown:5,between:3,
-  sound:true,preferExternal:true,mirrorPreview:true,mirrorOutput:true,deviceId:'',facing:'user',autoReturn:60,pin:'',wake:true,print:true,showRecent:true,count:0,seenAdmin:false};
+  layouts:{strip:true,grid:true,single:true,boomerang:true},filter:'none',allowFilter:true,propsOn:true,mailSubject:'Tvoja fotografija – {dogodek}',mailBody:'',countdown:5,between:3,
+  sound:true,hiRes:true,preferExternal:true,mirrorPreview:true,mirrorOutput:true,deviceId:'',facing:'user',autoReturn:60,pin:'',wake:true,print:true,showRecent:true,count:0,seenAdmin:false};
 const THEME_PRESET={xmas:{theme:'xmas',bg:'#f6efe2',fg:'#8e1b22',font:'serif'},candy:{theme:'candy',bg:'#fff8f0',fg:'#c8102e',font:'sans'},snow:{theme:'snow',bg:'#ffffff',fg:'#1f5fa8',font:'avenir'},none:{theme:'none'}};
 let S=load();
 function load(){let s={};try{s=JSON.parse(localStorage.getItem('boothiq.v2')||'{}')}catch(e){}
@@ -468,7 +475,8 @@ async function listCams(){const sel=$('#camSel');let devs=[];try{devs=(await nav
   sel.value=S.deviceId||(S.facing==='environment'?'env':'')}
 $('#camSel').onchange=e=>{const v=e.target.value;if(v===''){S.deviceId='';S.facing='user'}else if(v==='env'){S.deviceId='';S.facing='environment'}else S.deviceId=v;saveS();startCam()};
 $('#camRestart').onclick=()=>startCam();
-$('#video').addEventListener('loadedmetadata',e=>{$('#camRes').textContent=e.target.videoWidth+' × '+e.target.videoHeight+(camLabel?' · '+camLabel:'')});
+function camInfo(){const v=$('#video');$('#camRes').textContent=(v.videoWidth?'video '+v.videoWidth+' × '+v.videoHeight:'–')+(lastPhoto?' · foto '+lastPhoto:'')+(camLabel?' · '+camLabel:'')}
+$('#video').addEventListener('loadedmetadata',camInfo);
 let devT;if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{clearTimeout(devT);devT=setTimeout(()=>{listCams();if(!busy&&screen!=='review')startCam()},900)});
 
 function demo(x,w,h,hi,ph){const hu=[190,280,160,30][hi%4],g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,`hsl(${hu},45%,48%)`);g.addColorStop(1,`hsl(${hu+40},50%,26%)`);
@@ -477,6 +485,17 @@ function demo(x,w,h,hi,ph){const hu=[190,280,160,30][hi%4],g=x.createLinearGradi
   x.beginPath();x.arc(cx-r*.35,cy-r*.2,r*.1,0,7);x.arc(cx+r*.35,cy-r*.2,r*.1,0,7);x.fill();
   x.lineWidth=r*.09;x.strokeStyle='#2a2a2a';x.beginPath();x.arc(cx,cy+r*.05,r*.5,.2*Math.PI,.8*Math.PI);x.stroke();
   x.fillStyle='rgba(255,255,255,.9)';x.font=`700 ${Math.round(h*.07)}px system-ui,sans-serif`;x.textAlign='center';x.fillText('DEMO '+(hi+1),w/2,h*.9)}
+/* polna ločljivost: ImageCapture.takePhoto (iPadOS 18.4+), sicer slika iz videa */
+let lastPhoto='',photoFail=0;const canPhoto=typeof ImageCapture!=='undefined'&&!!(window.ImageCapture&&ImageCapture.prototype.takePhoto);
+async function capture(w,h,hi){const tr=stream&&stream.getVideoTracks()[0];
+  if(S.hiRes&&canPhoto&&photoFail<2&&tr&&tr.readyState==='live'){try{const ic=new ImageCapture(tr);
+    const blob=await Promise.race([ic.takePhoto(),wait(4000).then(()=>{throw new Error('timeout')})]);
+    const bmp=await createImageBitmap(blob),v=$('#video');v.play().catch(()=>{});
+    if(v.videoWidth&&(v.videoWidth>=v.videoHeight)!==(bmp.width>=bmp.height)){bmp.close&&bmp.close();throw new Error('orientacija')}
+    const c=mk(w,h),x=c.getContext('2d'),ar=w/h;let sw=bmp.width,sh=sw/ar;if(sh>bmp.height){sh=bmp.height;sw=sh*ar}
+    if(S.mirrorOutput){x.translate(w,0);x.scale(-1,1)}x.imageSmoothingQuality='high';x.drawImage(bmp,(bmp.width-sw)/2,(bmp.height-sh)/2,sw,sh,0,0,w,h);
+    lastPhoto=bmp.width+' × '+bmp.height;bmp.close&&bmp.close();photoFail=0;return c}catch(e){console.warn('takePhoto',e);photoFail++;$('#video').play().catch(()=>{})}}
+  return grab(w,h,hi,0)}
 function grab(w,h,hi=0,ph=0){const c=mk(w,h),x=c.getContext('2d'),v=$('#video'),vw=v.videoWidth,vh=v.videoHeight;
   if(liveTrack()&&vw){const ar=w/h;let sw=vw,sh=vw/ar;if(sh>vh){sh=vh;sw=vh*ar}
     if(S.mirrorOutput){x.translate(w,0);x.scale(-1,1)}x.drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h)}
@@ -500,13 +519,14 @@ function drawFooter(x,r,fg=textColor()){if(!r)return;const F=FONTS[S.font]||FONT
     let y=r.y+(r.h-(lh+g1+ts+g2+ss))/2;
     if(lg){x.drawImage(lg,cx-lw/2,y,lw,lh);y+=lh+g1}if(t){x.font=font(ts,F.w);x.fillText(t,cx,y+ts/2);y+=ts+g2}if(s){x.font=font(ss,400);x.globalAlpha=.8;x.fillText(s,cx,y+ss/2)}}
   x.restore()}
-function compose(id,cells,filter,props,single){const g=geom(id),c=mk(g.W,g.H),x=c.getContext('2d');
+const OK=()=>S.hiRes?2:1;
+function compose(id,cells,filter,props,single){const g=geom(id),k=id==='boomerang'?1:OK(),c=mk(g.W*k,g.H*k),x=c.getContext('2d');x.scale(k,k);x.imageSmoothingQuality='high';
   x.fillStyle=S.bg;x.fillRect(0,0,g.W,g.H);
   cells.forEach((cell,i)=>{const p=g.cells[i];if(p)x.drawImage(filtered(cell,filter),p.x,p.y,g.cw,g.ch)});
   const o=ov(id);if(o)x.drawImage(o,0,0,g.W,g.H);
   if(S.branding)drawFooter(x,g.footer);
   if(props&&props.length)drawProps(x,props);
-  if(id==='strip'&&!single){const o=mk(1200,1800),ox=o.getContext('2d');ox.drawImage(c,0,0);ox.drawImage(c,600,0);return o}
+  if(id==='strip'&&!single){const o=mk(1200*k,1800*k),ox=o.getContext('2d');ox.drawImage(c,0,0);ox.drawImage(c,600*k,0);return o}
   return c}
 function boomLayer(props){const c=mk(720,720),x=c.getContext('2d');
   const o=ov('boomerang');if(o)x.drawImage(o,0,0,720,720);
@@ -525,9 +545,11 @@ function guide(id){const g=geom(id),c=mk(id==='boomerang'?1080:g.W,id==='boomera
 const slug=s=>(s||'BoothIQ').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'')||'BoothIQ';
 const extOf=t=>/mp4/.test(t)?'mp4':/webm/.test(t)?'webm':/png/.test(t)?'png':'jpg';
 const fname=(blob,id)=>`${slug(S.title)}-${new Date(id||Date.now()).toISOString().slice(0,19).replace(/[T:]/g,'-')}.${extOf(blob.type)}`;
-async function shareFiles(files){if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});return'ok'}catch(e){if(e.name==='AbortError')return'cancel'}}
+function fillTpl(t){return String(t||'').replace(/\{dogodek\}/gi,S.title||'').replace(/\{datum\}/gi,new Date().toLocaleDateString('sl-SI',{day:'numeric',month:'long',year:'numeric'})).trim()}
+function mailMeta(){const m={},t=fillTpl(S.mailSubject),b=fillTpl(S.mailBody);if(t)m.title=t;if(b)m.text=b;return m}
+async function shareFiles(files,meta){if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share(Object.assign({files},meta||{}));return'ok'}catch(e){if(e.name==='AbortError')return'cancel'}}
   for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}return'download'}
-const shareBlob=(blob,name)=>shareFiles([new File([blob],name,{type:blob.type})]);
+const shareBlob=(blob,name,meta)=>shareFiles([new File([blob],name,{type:blob.type})],meta);
 function dataUrlBlob(u){const[h,b]=u.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.match(/:(.*?);/)[1]})}
 function printUrl(url,landscape){$('#pageStyle').textContent=`@page{size:${landscape?'6in 4in':'4in 6in'};margin:0}`;
   const pa=$('#printArea');pa.innerHTML='';const img=new Image();img.src=url;pa.append(img);
@@ -598,7 +620,7 @@ $('#go').onclick=async()=>{if(busy)return;unlock();busy=true;const tok=++run;$('
 async function doPhotos(tok){const L=LAYOUTS[cur],g=geom(cur),cells=[];buildTray(L.shots);
   for(let i=0;i<L.shots;i++){$('#shotPill').textContent=`${i+1} / ${L.shots}`;
     if(!await countdown(i?S.between:S.countdown,tok))return;
-    const c=grab(g.cw,g.ch,i,0);flash();cells.push(c);fillTray(i,c);await wait(i<L.shots-1?800:500);if(tok!==run)return}
+    flash();const k=OK(),c=await capture(g.cw*k,g.ch*k,i);if(tok!==run)return;cells.push(c);fillTray(i,c);await wait(i<L.shots-1?800:500);if(tok!==run)return}
   showMsg('Pripravljam …');await wait(40);if(tok!==run)return;
   session={id:Date.now(),layout:cur,cells,filter,type:'image',saved:false};await renderSession(session);if(tok!==run)return;showMsg('');openReview()}
 async function doBoom(tok){$('#shotPill').textContent='Boomerang';if(!await countdown(S.countdown,tok))return;
@@ -651,7 +673,7 @@ $('#rvCanvas').onclick=()=>{const s=session;if(!s)return;const c=mk(720,720);sho
 let bigAnim=0;
 $('#rvRetake').onclick=()=>{const s=session;session=null;if(s&&s.url)URL.revokeObjectURL(s.url);openShoot()};
 $('#rvShare').onclick=async()=>{const s=session;if(!s||!s.blob)return;sharing=true;persist(s);
-  const r=await shareBlob(s.blob,fname(s.blob,s.id));sharing=false;rvLeft=S.autoReturn;if(r==='download')toast('Datoteka prenesena')};
+  const r=await shareBlob(s.blob,fname(s.blob,s.id),mailMeta());sharing=false;rvLeft=S.autoReturn;if(r==='download')toast('Datoteka prenesena')};
 $('#rvPrint').onclick=()=>{const s=session;if(!s||!s.url)return;persist(s);rvLeft=S.autoReturn;printUrl(s.url,s.landscape)};
 
 /* ---------- REKVIZITI ---------- */
@@ -749,6 +771,7 @@ function drawPin(){$('#pinDots').innerHTML=Array.from({length:Math.max(4,S.pin.l
 
 /* ---------- ADMIN: NASTAVITVE ---------- */
 function fillSettings(){document.querySelectorAll('[data-k]').forEach(el=>{const v=getK(el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else el.value=String(v)});
+  camInfo();$('#hiResNote').textContent=canPhoto?'fotografije s polnim senzorjem (npr. 12 MP), končna slika 2400 × 3600':'ta brskalnik ne podpira zajema polnih fotografij (potreben iPadOS 18.4+) – uporablja se slika iz videa, končna slika vseeno 2400 × 3600';
   $('#boomNote').textContent=canBoom?'video v zanki':'ta brskalnik ne podpira snemanja videa';renderAssets();galInfo();listCams()}
 document.querySelectorAll('[data-k]').forEach(el=>{const ev=el.type==='checkbox'||el.tagName==='SELECT'?'change':'input';
   el.addEventListener(ev,()=>{let v=el.type==='checkbox'?el.checked:(el.dataset.num!==undefined?+el.value:el.value);
@@ -802,7 +825,7 @@ async function openGallery(){if(!db)return toast('Galerija ni na voljo');galItem
     if(it.type==='video'){const sp=document.createElement('span');sp.textContent='▶ video';b.append(sp)}b.onclick=()=>viewItem(it);grid.append(b)});
   $('#mGallery').classList.add('on')}
 function viewItem(it){const url=URL.createObjectURL(it.blob),vid=it.type==='video';
-  const btns=[['Deli',()=>shareBlob(it.blob,fname(it.blob,it.id)),'btn-acc']];
+  const btns=[['Deli',()=>shareBlob(it.blob,fname(it.blob,it.id),mailMeta()),'btn-acc']];
   if(!vid&&S.print)btns.push(['Natisni',()=>printUrl(url,it.landscape)]);
   btns.push(['Izbriši',async()=>{if(!confirm('Izbrišem to fotografijo?'))return;await dbDel('shots',it.id);closeView();openGallery()},'danger'],['Zapri',()=>closeView(),'ghost']);
   showView(vid?`<video src="${url}" autoplay loop muted playsinline></video>`:`<img src="${url}" alt="">`,btns)}
