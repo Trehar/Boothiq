@@ -232,7 +232,7 @@ ol.help{margin:0;padding-left:22px;color:#cfd9e6;font-size:15px}ol.help li{margi
 
 <!-- NASTAVITVE -->
 <div class="modal" id="mSettings"><div class="sheet">
-  <header class="bar"><div></div><h2>Booth<em>IQ</em> · Nastavitve <small style="font-size:13px;color:var(--mute);font-weight:600">verzija 3.1</small></h2><div><button class="btn-acc" id="setClose">Zapri ✓</button></div></header>
+  <header class="bar"><div></div><h2>Booth<em>IQ</em> · Nastavitve <small style="font-size:13px;color:var(--mute);font-weight:600">verzija <span id="verLbl"></span></small></h2><div><button class="btn-acc" id="setClose">Zapri ✓</button></div></header>
   <div class="sheet-body scroll">
     <section class="sec"><h3>Dogodek</h3>
       <label class="f"><span>Naslov</span><input type="text" data-k="title" maxlength="60"></label>
@@ -324,6 +324,7 @@ ol.help{margin:0;padding-left:22px;color:#cfd9e6;font-size:15px}ol.help li{margi
     </section>
 
     <section class="sec"><h3>Ponastavitev</h3>
+      <div class="f"><span>Posodobitve<small>aplikacija sama preveri novo verzijo ob zagonu in vsakih 10 minut</small></span><button class="sm" id="updBtn">Preveri zdaj</button></div>
       <div class="f"><span>Vse nastavitve na privzete</span><button class="sm danger" id="resetAll">Ponastavi</button></div>
     </section>
   </div>
@@ -362,6 +363,7 @@ ol.help{margin:0;padding-left:22px;color:#cfd9e6;font-size:15px}ol.help li{margi
 
 <script>
 'use strict';
+const APP_VER='3.2';
 const $=s=>document.querySelector(s);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -577,6 +579,7 @@ const enabled=()=>Object.keys(LAYOUTS).filter(k=>S.layouts[k]&&(k!=='boomerang'|
 let screen='attract',idleT;
 function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));screen=id;
   if(id!=='review'){stopRv();cancelAnimationFrame(boomAnim)}
+  if(id==='attract'&&updWaiting){location.replace(location.pathname+'?v='+updWaiting);return}
   if(id==='attract'){refreshAttract();$('#bgVideo').play().catch(()=>{})}
   if(id==='shoot'){$('#video').play().catch(()=>{});$('#shootBg').play().catch(()=>{});requestAnimationFrame(fitFrame)}
   bumpIdle()}
@@ -856,6 +859,17 @@ function makeIcon(){const c=mk(180,180),x=c.getContext('2d'),g=x.createLinearGra
   x.strokeStyle='#65dfc4';x.lineWidth=9;x.lineJoin='round';x.beginPath();x.moveTo(36,64);x.lineTo(62,64);x.lineTo(74,46);x.lineTo(106,46);x.lineTo(118,64);x.lineTo(144,64);x.lineTo(144,134);x.lineTo(36,134);x.closePath();x.stroke();
   x.beginPath();x.arc(90,98,22,0,7);x.stroke();const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL('image/png');document.head.append(l)}
 
+
+/* ---------- SAMODEJNA POSODOBITEV ---------- */
+let updWaiting=null;
+async function checkUpdate(manual){try{const r=await fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
+  const t=await r.text(),m=t.match(/const APP_VER='([\d.]+)'/);if(!m)throw 0;
+  if(m[1]!==APP_VER){updWaiting=m[1];if(manual||(screen==='attract'&&!busy&&!anyModal()))location.replace(location.pathname+'?v='+m[1]);else toast('Na voljo je verzija '+m[1]+' – naložila se bo na začetnem zaslonu')}
+  else if(manual)toast('Imaš najnovejšo verzijo ('+APP_VER+')')}catch(e){if(manual)toast('Preverjanje ni uspelo (ni povezave?)')}}
+$('#verLbl').textContent=APP_VER;
+$('#updBtn').onclick=()=>checkUpdate(true);
+setTimeout(()=>checkUpdate(false),3000);setInterval(()=>checkUpdate(false),10*60*1000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>checkUpdate(false),1500)});
 /* ---------- ZAGON ---------- */
 (async()=>{try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}try{await openDB()}catch(e){db=null}await loadAssets();await XMAS_READY;applyS();makeIcon();startCam()})();
 </script>
