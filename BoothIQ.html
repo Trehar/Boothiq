@@ -74,11 +74,10 @@ button:disabled{opacity:.35;pointer-events:none}
 
 /* SHOOT */
 #stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative;z-index:1}
-#shoot{overflow:hidden}#shoot>.bar{position:relative;z-index:2}
+#shoot{overflow:hidden}#shoot>.bar{position:absolute;top:0;left:0;right:0;z-index:3;padding-top:calc(10px + env(safe-area-inset-top));background:linear-gradient(rgba(0,0,0,.6),transparent);min-height:0}#shoot>.bar h2{visibility:hidden}
 #shootBg{position:absolute;left:-40px;top:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(16px) brightness(.4) saturate(1.1);z-index:0}
-#shoot.busy>.bar{position:absolute;top:0;left:0;right:0;padding-top:calc(10px + env(safe-area-inset-top));background:linear-gradient(rgba(0,0,0,.55),transparent)}
-#shoot.busy>.bar h2{visibility:hidden}
-#shoot.busy .bottom{position:absolute;bottom:0;left:0;right:0;height:auto;padding:30px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.6))}
+#shoot .bottom{position:absolute;bottom:0;left:0;right:0;height:auto;padding:30px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.55))}
+#shoot .controls #go{box-shadow:0 10px 40px rgba(0,0,0,.45)}
 #shoot.busy .slot{height:72px}
 #frame{position:relative;border-radius:26px;overflow:hidden;background:#1a2535;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 #video{width:100%;height:100%;object-fit:cover;display:block}
@@ -276,6 +275,7 @@ ol.help{margin:0;padding-left:22px;color:#cfd9e6;font-size:15px}ol.help li{margi
       <label class="f"><span>Odštevanje pred prvo</span><select data-k="countdown" data-num><option>3</option><option>5</option><option>7</option><option>10</option></select></label>
       <label class="f"><span>Odštevanje med fotografijami</span><select data-k="between" data-num><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
       <label class="f"><span>Polna ločljivost kamere<small id="hiResNote">fotografije s polnim senzorjem (npr. 12 MP), končna slika 2400 × 3600</small></span><input type="checkbox" data-k="hiRes"></label>
+      <label class="f"><span>Povečava slike (zoom)<small>gostje so na fotografiji večji – kamera iPada je širokokotna</small></span><select data-k="zoom" data-num><option value="1">1×</option><option value="1.2">1,2×</option><option value="1.4">1,4×</option><option value="1.6">1,6×</option><option value="1.8">1,8×</option><option value="2">2×</option></select></label>
       <label class="f"><span>Zvočni signali</span><input type="checkbox" data-k="sound"></label>
       <label class="f"><span>Zrcali predogled<small>kot ogledalo – naravno za goste</small></span><input type="checkbox" data-k="mirrorPreview"></label>
       <label class="f"><span>Zrcali končno fotografijo<small>izklopi, če mora biti napis v ozadju berljiv</small></span><input type="checkbox" data-k="mirrorOutput"></label>
@@ -366,7 +366,7 @@ ol.help{margin:0;padding-left:22px;color:#cfd9e6;font-size:15px}ol.help li{margi
 
 <script>
 'use strict';
-const APP_VER='3.5';
+const APP_VER='3.6';
 const $=s=>document.querySelector(s);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -375,7 +375,7 @@ const toBlob=(c,t='image/jpeg',q=.93)=>new Promise(r=>c.toBlob(r,t,q));
 /* ---------- NASTAVITVE ---------- */
 const DEF={theme:'xmas',title:'Vesel božič',subtitle:'',showDate:true,font:'serif',bg:'#f6efe2',fg:'#8e1b22',branding:true,
   layouts:{strip:true,grid:true,single:true,boomerang:true},filter:'none',allowFilter:true,propsOn:true,mailSubject:'Tvoja fotografija – {dogodek}',mailBody:'',countdown:5,between:3,
-  sound:true,hiRes:true,fullBleed:false,preferExternal:true,mirrorPreview:true,mirrorOutput:true,deviceId:'',facing:'user',autoReturn:60,pin:'',wake:true,print:true,showRecent:true,count:0,seenAdmin:false};
+  sound:true,hiRes:true,zoom:1,fullBleed:false,preferExternal:true,mirrorPreview:true,mirrorOutput:true,deviceId:'',facing:'user',autoReturn:60,pin:'',wake:true,print:true,showRecent:true,count:0,seenAdmin:false};
 const THEME_PRESET={xmas:{theme:'xmas',bg:'#f6efe2',fg:'#8e1b22',font:'serif'},candy:{theme:'candy',bg:'#fff8f0',fg:'#c8102e',font:'sans'},snow:{theme:'snow',bg:'#ffffff',fg:'#1f5fa8',font:'avenir'},none:{theme:'none'}};
 let S=load();
 function load(){let s={};try{s=JSON.parse(localStorage.getItem('boothiq.v2')||'{}')}catch(e){}
@@ -513,7 +513,7 @@ async function capture(w,h,hi){const tr=stream&&stream.getVideoTracks()[0];
     if(!blob)throw lastE||new Error('ni fotografije');
     const bmp=await createImageBitmap(blob);v.play().catch(()=>{});
     const o=bestOrient(bmp,v),rot=o.r%2===1,pw=rot?bmp.height:bmp.width,ph=rot?bmp.width:bmp.height;
-    const c=mk(w,h),x=c.getContext('2d'),ar=w/h;let sw=pw,sh=sw/ar;if(sh>ph){sh=ph;sw=sh*ar}const sc=w/sw;
+    const c=mk(w,h),x=c.getContext('2d'),ar=w/h;let sw=pw,sh=sw/ar;if(sh>ph){sh=ph;sw=sh*ar}sw/=(S.zoom||1);sh/=(S.zoom||1);const sc=w/sw;
     x.imageSmoothingQuality='high';x.translate(w/2,h/2);if(S.mirrorOutput)x.scale(-1,1);x.scale(sc,sc);x.rotate(o.r*Math.PI/2);if(o.f)x.scale(-1,1);
     x.drawImage(bmp,-bmp.width/2,-bmp.height/2);
     lastPhoto=pw+' × '+ph;photoErr='';bmp.close&&bmp.close();photoFail=0;return c}
@@ -528,7 +528,7 @@ async function boostCam(on){const tr=stream&&stream.getVideoTracks()[0];if(!tr||
       boostTxt=' · foto način '+v.videoWidth+' × '+v.videoHeight+' (max '+w+' × '+h+')'}
     else if(boosted){boosted=false;await tr.applyConstraints({width:{ideal:1920},height:{ideal:1440}})}}catch(e){boostTxt=' · foto način NAPAKA: '+e.name}}
 function grab(w,h,hi=0,ph=0){const c=mk(w,h),x=c.getContext('2d'),v=$('#video'),vw=v.videoWidth,vh=v.videoHeight;
-  if(liveTrack()&&vw){const ar=w/h;let sw=vw,sh=vw/ar;if(sh>vh){sh=vh;sw=vh*ar}
+  if(liveTrack()&&vw){const ar=w/h,z=S.zoom||1;let sw=vw,sh=vw/ar;if(sh>vh){sh=vh;sw=vh*ar}sw/=z;sh/=z;
     if(S.mirrorOutput){x.translate(w,0);x.scale(-1,1)}x.drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h)}
   else demo(x,w,h,hi,ph);return c}
 
@@ -624,7 +624,7 @@ function renderCards(){const box=$('#cards');box.innerHTML='';enabled().forEach(
 
 /* ---------- FOTOGRAFIRANJE ---------- */
 let cur='strip',run=0,busy=false,filter='none',session=null;
-function fitFrame(){const st=$('#stage').getBoundingClientRect(),g=geom(cur),ar=g.cw/g.ch,busy2=$('#shoot').classList.contains('busy'),m=busy2?12:20;let w=st.width-m*2,h=w/ar;if(h>st.height-m){h=st.height-m;w=h*ar}
+function fitFrame(){const st=$('#stage').getBoundingClientRect(),g=geom(cur),ar=g.cw/g.ch,busy2=$('#shoot').classList.contains('busy'),m=8;let w=st.width-m*2,h=w/ar;if(h>st.height-m){h=st.height-m;w=h*ar}
   const f=$('#frame');f.style.width=Math.max(50,w)+'px';f.style.height=Math.max(50,h)+'px';drawOvPrev(ovIdx)}
 /* okvir v živem predogledu: prikaže del okvirja nad trenutno fotografijo */
 let ovIdx=0;function drawOvPrev(i){ovIdx=i||0;const c=$('#ovPrev'),o=ov(cur),g=geom(cur),p=g.cells[ovIdx]||g.cells[0],f=$('#frame');
@@ -634,7 +634,7 @@ addEventListener('resize',()=>{if(screen==='shoot')fitFrame()});
 function renderChips(sel,onPick){const box=$(sel);box.innerHTML='';box.hidden=!S.allowFilter;
   Object.entries(FILTERS).forEach(([k,f])=>{const b=document.createElement('button');b.className='chip'+(k===filter?' on':'');b.textContent=f.n;
     b.onclick=()=>{filter=k;box.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));onPick&&onPick(k)};box.append(b)})}
-function applyPreview(){const v=$('#video');v.style.filter=cssOf(filter);const t=S.mirrorPreview?'scaleX(-1)':'none';v.style.transform=t;$('#bgVideo').style.transform=t;$('#shootBg').style.transform=t}
+function applyPreview(){const v=$('#video');v.style.filter=cssOf(filter);const z=S.zoom||1,t=S.mirrorPreview?'scaleX(-1)':'none';v.style.transform=(S.mirrorPreview?'scaleX(-1) ':'')+(z!==1?`scale(${z})`:'');$('#bgVideo').style.transform=t;$('#shootBg').style.transform=t}
 if(window.ResizeObserver)new ResizeObserver(()=>{if(screen==='shoot')fitFrame()}).observe($('#stage'));
 function openShoot(){const L=LAYOUTS[cur],g=geom(cur);run++;busy=false;filter=S.allowFilter?(filter&&session?filter:S.filter):S.filter;if(!FILTERS[filter])filter='none';
   $('#shoot').style.setProperty('--ar',g.cw/g.ch);$('#shoot').classList.remove('busy');$('#shootTitle').textContent=L.name;
